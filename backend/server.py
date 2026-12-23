@@ -225,6 +225,36 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
         )
 
     # ------------------------------------------------------------------
+    # Offline Bootstrap
+    # ------------------------------------------------------------------
+    def _handle_player_bootstrap(self, player_id: str) -> None:
+        """Return one local snapshot for a compatible client's startup."""
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+
+        profile = self.server.profile_service.get_profile(player_id)
+        if profile is None:
+            raise NotFoundError(f"Player profile '{player_id}' was not found.")
+
+        progression = self.server.progression_service.get_progression(player_id)
+        inventory = self.server.inventory_service.list_inventory(player_id)
+        wallets = self.server.economy_service.list_wallets(player_id)
+        config_entries = self.server.config_service.list_entries()
+
+        self._send_json(
+            HTTPStatus.OK,
+            {
+                "player": profile.to_dict(),
+                "progression": progression.to_dict() if progression is not None else None,
+                "inventory": [item.to_dict() for item in inventory],
+                "wallets": [wallet.to_dict() for wallet in wallets],
+                "config": [entry.to_dict() for entry in config_entries],
+                "snapshot_at": utc_now_iso(),
+            },
+        )
+
+    # ------------------------------------------------------------------
     # Player Profiles
     # ------------------------------------------------------------------
     def _handle_profiles_collection(self) -> None:
@@ -531,6 +561,9 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                     player_id = unquote(segments[3])
                     if len(segments) == 4:
                         self._handle_profile_item(player_id)
+                        return
+                    if len(segments) == 5 and segments[4] == "bootstrap":
+                        self._handle_player_bootstrap(player_id)
                         return
                     sub = segments[4]
                     if sub == "progression":
