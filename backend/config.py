@@ -9,6 +9,7 @@ from pathlib import Path
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 DEFAULT_DB_PATH = str(Path(__file__).resolve().parent / "data" / "crime_corp_local.db")
+DEFAULT_CONTENT_DIR = str(Path(__file__).resolve().parent.parent / "content" / "packs")
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class ServerConfig:
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
     db_path: str = DEFAULT_DB_PATH
+    content_dir: str = DEFAULT_CONTENT_DIR
 
     @classmethod
     def from_env(cls) -> ServerConfig:
@@ -31,4 +33,5 @@ class ServerConfig:
         if not (0 <= port <= 65535):
             raise ValueError(f"CCR_PORT must be between 0 and 65535, got {port}")
         db_path = os.getenv("CCR_DB_PATH", DEFAULT_DB_PATH).strip() or DEFAULT_DB_PATH
-        return cls(host=host, port=port, db_path=db_path)
+        content_dir = os.getenv("CCR_CONTENT_DIR", DEFAULT_CONTENT_DIR).strip() or DEFAULT_CONTENT_DIR
+        return cls(host=host, port=port, db_path=db_path, content_dir=content_dir)

@@ -31,6 +31,66 @@ namespace CrimeCorp.Client
             baseUrl = baseUrl.TrimEnd('/');
         }
 
+        public void GetContentCatalog(Action<ApiResult> completed)
+        {
+            Send("GET", "/api/v1/content/catalog", null, completed);
+        }
+
+        public void GetContentManifest(string packId, Action<ApiResult> completed)
+        {
+            Send("GET", "/api/v1/content/packs/" + Escape(packId) + "/manifest",
+                null, completed);
+        }
+
+        public void DownloadContentAsset(string packId, string version, string assetPath,
+            Action<ContentAssetResult> completed)
+        {
+            if (completed == null)
+                throw new ArgumentNullException("completed");
+            string safePath = EscapeAssetPath(assetPath);
+            StartCoroutine(DownloadContentAssetRoutine(packId, version, safePath, completed));
+        }
+
+        private IEnumerator DownloadContentAssetRoutine(string packId, string version, string assetPath,
+            Action<ContentAssetResult> completed)
+        {
+            string path = "/api/v1/content/packs/" + Escape(packId) + "/versions/"
+                + Escape(version) + "/assets/" + assetPath;
+            using (var request = UnityWebRequest.Get(baseUrl + path))
+            {
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.timeout = Mathf.Max(1, timeoutSeconds);
+                request.SetRequestHeader("Accept", "*/*");
+                yield return request.SendWebRequest();
+
+                long status = request.responseCode;
+                bool success = request.result == UnityWebRequest.Result.Success
+                    && status >= 200 && status < 300;
+                byte[] data = request.downloadHandler == null
+                    ? new byte[0]
+                    : request.downloadHandler.data;
+                completed(new ContentAssetResult(success, status, data,
+                    request.GetResponseHeader("X-Content-SHA256"), request.error));
+            }
+        }
+
+        private static string EscapeAssetPath(string assetPath)
+        {
+            if (String.IsNullOrEmpty(assetPath) || assetPath.StartsWith("/", StringComparison.Ordinal)
+                || assetPath.IndexOf('\\') >= 0)
+                throw new ArgumentException("Asset path must be relative.", "assetPath");
+
+            string[] segments = assetPath.Split('/');
+            for (int i = 0; i < segments.Length; i++)
+            {
+                if (String.IsNullOrEmpty(segments[i]) || segments[i] == "."
+                    || segments[i] == "..")
+                    throw new ArgumentException("Asset path contains an invalid segment.", "assetPath");
+                segments[i] = Escape(segments[i]);
+            }
+            return String.Join("/", segments);
+        }
+
         public void GetHealth(Action<ApiResult> completed)
         {
             Send("GET", "/health", null, completed);
@@ -252,6 +312,25 @@ namespace CrimeCorp.Client
                     "Base URL must be an HTTP(S) loopback address such as http://127.0.0.1:8000.",
                     "value");
             }
+        }
+    }
+
+    public sealed class ContentAssetResult
+    {
+        public readonly bool IsSuccess;
+        public readonly long StatusCode;
+        public readonly byte[] Data;
+        public readonly string Sha256;
+        public readonly string TransportError;
+
+        public ContentAssetResult(bool isSuccess, long statusCode, byte[] data,
+            string sha256, string transportError)
+        {
+            IsSuccess = isSuccess;
+            StatusCode = statusCode;
+            Data = data ?? new byte[0];
+            Sha256 = sha256;
+            TransportError = transportError;
         }
     }
 

@@ -167,6 +167,41 @@ namespace CrimeCorp.Client
     }
 
     [Serializable]
+    public sealed class ContentPackCatalogResponse
+    {
+        public ContentPackSummaryResponse[] packs;
+    }
+
+    [Serializable]
+    public sealed class ContentPackSummaryResponse
+    {
+        public string pack_id;
+        public string version;
+        public string title;
+        public int asset_count;
+        public string manifest_hash;
+    }
+
+    [Serializable]
+    public sealed class ContentPackManifestResponse
+    {
+        public string pack_id;
+        public string version;
+        public string title;
+        public ContentAssetManifestEntry[] assets;
+        public string manifest_hash;
+    }
+
+    [Serializable]
+    public sealed class ContentAssetManifestEntry
+    {
+        public string path;
+        public string sha256;
+        public long size;
+        public string content_type;
+    }
+
+    [Serializable]
     public sealed class ConfigEntryResponse
     {
         public string config_key;

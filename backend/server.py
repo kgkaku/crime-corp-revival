@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from . import API_VERSION, SERVICE_NAME, SERVICE_VERSION
 from .config import ServerConfig
+from .content import ContentPackStore
 from .db import Database, utc_now_iso
 from .errors import BackendError, NotFoundError, ValidationError
 from .modules import (
@@ -42,6 +43,7 @@ class BackendHTTPServer(ThreadingHTTPServer):
         progression_service: SQLiteProgressionService | None = None,
         inventory_service: SQLiteInventoryService | None = None,
         economy_service: SQLiteEconomyService | None = None,
+        content_store: ContentPackStore | None = None,
     ) -> None:
         self.database = database
         self.profile_service = profile_service or SQLiteProfileService(database)
@@ -51,6 +53,7 @@ class BackendHTTPServer(ThreadingHTTPServer):
         self.economy_service = economy_service or SQLiteEconomyService(database)
         self.session_checkpoint_service = SQLiteSessionCheckpointService(database)
         self.mission_state_service = SQLiteMissionStateService(database)
+        self.content_store = content_store or ContentPackStore("content/packs")
         self.started_monotonic = time.monotonic()
         super().__init__(server_address, BackendRequestHandler)
 
@@ -569,6 +572,50 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.OK, {"entries": [e.to_dict() for e in entries]})
 
     # ------------------------------------------------------------------
+    # Offline Content Packs
+    # ------------------------------------------------------------------
+    def _handle_content_catalog(self) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        self._query_params(set())
+        self._send_json(HTTPStatus.OK, {"packs": self.server.content_store.list_packs()})
+
+    def _handle_content_manifest(self, pack_id: str) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        self._query_params(set())
+        manifest, digest = self.server.content_store.get_manifest(pack_id)
+        self._send_json(
+            HTTPStatus.OK,
+            manifest,
+            extra_headers={"ETag": '"' + digest + '"'},
+        )
+
+    def _handle_content_asset(self, pack_id: str, version: str, asset_path: str) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        self._query_params(set())
+        data, asset = self.server.content_store.read_asset(pack_id, version, asset_path)
+        etag = '"' + asset.sha256 + '"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            self.end_headers()
+            return
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", asset.content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("ETag", etag)
+        self.send_header("X-Content-SHA256", asset.sha256)
+        self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        self.end_headers()
+        self.wfile.write(data)
+
+    # ------------------------------------------------------------------
     # Game Configuration
     # ------------------------------------------------------------------
     def _handle_config_collection(self) -> None:
@@ -681,6 +728,21 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                         self._handle_item_definition(unquote(segments[3]))
                         return
 
+                elif resource == "content":
+                    if len(segments) == 4 and segments[3] == "catalog":
+                        self._handle_content_catalog()
+                        return
+                    if len(segments) == 6 and segments[3] == "packs" and segments[5] == "manifest":
+                        self._handle_content_manifest(unquote(segments[4]))
+                        return
+                    if (len(segments) >= 9 and segments[3] == "packs"
+                            and segments[5] == "versions" and segments[7] == "assets"):
+                        asset_path = "/".join(unquote(part) for part in segments[8:])
+                        self._handle_content_asset(
+                            unquote(segments[4]), unquote(segments[6]), asset_path
+                        )
+                        return
+
                 elif resource == "config":
                     if len(segments) == 3:
                         self._handle_config_collection()
@@ -729,7 +791,10 @@ def create_server(config: ServerConfig) -> BackendHTTPServer:
     """Initialize SQLite schema and return a configured HTTP server."""
     database = Database(config.db_path)
     database.initialize()
-    return BackendHTTPServer((config.host, config.port), database)
+    return BackendHTTPServer(
+        (config.host, config.port), database,
+        content_store=ContentPackStore(config.content_dir),
+    )
 
 
 def main() -> None:
