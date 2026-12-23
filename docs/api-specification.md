@@ -1,4 +1,4 @@
-# API Specification (`v1` Draft — `M2.0.0`)
+# API Specification (`v1` — `M2.1.0`)
 
 Clean, client-agnostic HTTP/JSON contracts between a game client and the local Crime Corp Revival backend.
 
@@ -6,7 +6,7 @@ Clean, client-agnostic HTTP/JSON contracts between a game client and the local C
 >
 > - All endpoints are designed from first principles for offline/local operation.
 > - They do **not** mirror or assume undocumented endpoints from `com.shorigames.crimecorp` v0.9.1.
-> - Only `GET /health` is implemented in `M2.0.0`. All `/api/v1/*` endpoints below are contract definitions planned for `M2.1+` and currently return `404 Not Found`.
+> - `GET /health`, `/api/v1/profiles*`, and `/api/v1/config*` are **implemented in `M2.1.0`**. Progression, Inventory, and Economy endpoints remain planned for `M2.2+` and currently return `404 Not Found`.
 
 ---
 
@@ -39,15 +39,17 @@ All `4xx` / `5xx` responses use a consistent JSON body:
 | `404` | `not_found` | Route or entity does not exist. |
 | `405` | `method_not_allowed` | HTTP method not supported for the route. |
 | `409` | `conflict` | Optimistic concurrency mismatch or duplicate key conflict. |
+| `413` | `payload_too_large` | JSON request body exceeds `65536` bytes. |
+| `415` | `unsupported_media_type` | Request `Content-Type` is not `application/json`. |
 | `422` | `insufficient_funds` | Wallet balance would drop below `0`. |
 | `500` | `internal_error` | Unexpected server error. |
 | `503` | `database_unavailable` | Health check failed to query SQLite. |
 
 ---
 
-## 2. Implemented Endpoint (`M2.0.0`)
+## 2. Implemented Endpoints (`M2.0.0` – `M2.1.0`)
 
-### `GET /health`
+### 2.1 `GET /health`
 
 Checks HTTP liveness and verifies SQLite connectivity with `SELECT 1`.
 
@@ -57,7 +59,7 @@ Checks HTTP liveness and verifies SQLite connectivity with `SELECT 1`.
 {
   "status": "ok",
   "service": "crime-corp-revival-backend",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "api_version": "v1",
   "schema_version": "2.0.0",
   "database": {
@@ -74,7 +76,7 @@ Checks HTTP liveness and verifies SQLite connectivity with `SELECT 1`.
 {
   "status": "degraded",
   "service": "crime-corp-revival-backend",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "api_version": "v1",
   "schema_version": null,
   "database": {
@@ -88,17 +90,21 @@ Checks HTTP liveness and verifies SQLite connectivity with `SELECT 1`.
 
 ---
 
-## 3. Planned Endpoints (`M2.1+`)
-
-### 3.1 Player Profiles
+### 2.2 Player Profiles (`M2.1.0`)
 
 | Method | Path | Purpose | Status |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/profiles` | Create a local player profile. | Planned |
-| `GET` | `/api/v1/profiles` | List local player profiles. | Planned |
-| `GET` | `/api/v1/profiles/{player_id}` | Fetch a single profile. | Planned |
-| `PATCH` | `/api/v1/profiles/{player_id}` | Update `display_name` or `metadata`. | Planned |
-| `DELETE` | `/api/v1/profiles/{player_id}` | Delete a profile (cascades child records). | Planned |
+| `POST` | `/api/v1/profiles` | Create a local player profile (`201 Created`). | **Implemented** |
+| `GET` | `/api/v1/profiles` | List local player profiles (`200 OK`, `{"profiles": [...]}`). | **Implemented** |
+| `GET` | `/api/v1/profiles/{player_id}` | Fetch a single profile (`200 OK` / `404`). | **Implemented** |
+| `PATCH` | `/api/v1/profiles/{player_id}` | Update `display_name` and/or `metadata` (`200 OK` / `404`). | **Implemented** |
+| `DELETE` | `/api/v1/profiles/{player_id}` | Delete a profile and cascade child rows (`204 No Content` / `404`). | **Implemented** |
+
+Validation rules:
+- `display_name`: required on `POST`, trimmed non-empty string (`1..64` chars, no control characters).
+- `metadata`: optional JSON object (`<= 16384` bytes, no `NaN`/`Infinity`).
+- Unknown fields and explicit `null` for `display_name` or `metadata` return `400 invalid_request`.
+- Empty `PATCH` body `{}` returns `400 invalid_request`.
 
 **Example `POST /api/v1/profiles` request:**
 
@@ -121,6 +127,10 @@ Checks HTTP liveness and verifies SQLite connectivity with `SELECT 1`.
   "metadata": {}
 }
 ```
+
+---
+
+## 3. Planned Endpoints (`M2.2+`)
 
 ---
 
@@ -205,13 +215,20 @@ Returns `200 OK` with incremented `version` (`2`), or `409 Conflict` if stored v
 
 ---
 
-### 3.5 Game Configuration
+### 3.5 Game Configuration *(Implemented in `M2.1.0`)*
 
 | Method | Path | Purpose | Status |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/config` | List config entries (optional `?namespace=`). | Planned |
-| `GET` | `/api/v1/config/{config_key}` | Read a single versioned config entry. | Planned |
-| `PUT` | `/api/v1/config/{config_key}` | Create or update a config entry (increments `version`). | Planned |
+| `GET` | `/api/v1/config` | List config entries (`200 OK`, `{"entries": [...]}`; optional `?namespace=`). | **Implemented** |
+| `GET` | `/api/v1/config/{config_key}` | Read a single versioned config entry (`200 OK` / `404`). | **Implemented** |
+| `PUT` | `/api/v1/config/{config_key}` | Create (`201`, `version: 1`) or update (`200`, `version + 1`) a config entry. | **Implemented** |
+
+Validation rules:
+- `config_key`: `1..128` chars matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` (if repeated in body, must match URL path).
+- `namespace`: required on `PUT`, `1..64` chars matching `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`.
+- `value`: required on `PUT`, any strict JSON value (`<= 65536` bytes; `null`/`false`/`0` allowed; `NaN`/`Infinity` rejected).
+- `description`: optional string (`<= 500` chars, no control characters) or `null`.
+- Unknown fields and unknown/duplicate query parameters return `400 invalid_request`.
 
 **Example `GET /api/v1/config/core.max_profiles` response:**
 

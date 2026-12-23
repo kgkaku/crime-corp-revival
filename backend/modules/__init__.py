@@ -1,9 +1,9 @@
-"""Domain module contracts for the offline-capable backend (M2.0.0)."""
+"""Domain module contracts and SQLite implementations (M2.1.0)."""
 
 from .economy import EconomyService, LedgerEntry, WalletBalance
-from .game_config import ConfigEntry, GameConfigService
+from .game_config import ConfigEntry, GameConfigService, SQLiteGameConfigService
 from .inventory import InventoryItem, InventoryService, ItemDefinition
-from .profiles import PlayerProfile, ProfileService
+from .profiles import PlayerProfile, ProfileService, SQLiteProfileService
 from .progression import ProgressionEvent, ProgressionService, ProgressionState
 
 DOMAIN_MODULES = (
@@ -28,5 +28,7 @@ __all__ = [
     "ProgressionEvent",
     "ProgressionService",
     "ProgressionState",
+    "SQLiteGameConfigService",
+    "SQLiteProfileService",
     "WalletBalance",
 ]
