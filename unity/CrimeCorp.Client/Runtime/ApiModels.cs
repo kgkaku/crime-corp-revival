@@ -170,7 +170,7 @@ namespace CrimeCorp.Client
     public sealed class ConfigEntryResponse
     {
         public string config_key;
-        public string namespace_name;
+        public string @namespace;
         public string description;
         public int version;
         public string created_at;
