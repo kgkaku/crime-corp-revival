@@ -17,6 +17,8 @@ namespace CrimeCorp.Client
             new Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", RegexOptions.Compiled);
         private static readonly Regex DigestPattern =
             new Regex("^[a-f0-9]{64}$", RegexOptions.Compiled);
+        private static readonly Regex VersionPattern =
+            new Regex("^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$", RegexOptions.Compiled);
 
         [SerializeField] private CrimeCorpApiClient apiClient;
 
@@ -215,6 +217,7 @@ namespace CrimeCorp.Client
         private static void ValidateManifest(ContentPackManifestResponse manifest, string expectedPackId)
         {
             if (manifest == null || !String.Equals(manifest.pack_id, expectedPackId, StringComparison.Ordinal)
+                || !DigestPattern.IsMatch(manifest.manifest_hash ?? String.Empty)
                 || String.IsNullOrEmpty(manifest.version) || manifest.assets == null
                 || manifest.assets.Length > 2048)
                 throw new InvalidDataException("Manifest fields are missing or invalid.");
@@ -243,9 +246,7 @@ namespace CrimeCorp.Client
 
         private static void ValidateVersion(string version)
         {
-            if (String.IsNullOrEmpty(version) || version.Length > 64
-                || version == "." || version == ".."
-                || version.IndexOf('/') >= 0 || version.IndexOf('\\') >= 0)
+            if (!VersionPattern.IsMatch(version ?? String.Empty))
                 throw new ArgumentException("Invalid content pack version.", "version");
         }
 
