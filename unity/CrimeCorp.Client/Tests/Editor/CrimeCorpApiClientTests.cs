@@ -125,5 +125,59 @@ namespace CrimeCorp.Client.Tests
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => client.ListLedger("player-1", null, limit, result => { }));
         }
+
+        [Test]
+        public void ApiResult_TryParseReadsSuccessfulHealthResponse()
+        {
+            var result = new ApiResult(true, 200,
+                "{\"status\":\"ok\",\"schema_version\":\"2.1.0\",\"database\":{\"status\":\"ok\"}}",
+                null);
+
+            HealthResponse parsed;
+            Assert.IsTrue(result.TryParse(out parsed));
+            Assert.AreEqual("ok", parsed.status);
+            Assert.AreEqual("2.1.0", parsed.schema_version);
+            Assert.AreEqual("ok", parsed.database.status);
+        }
+
+        [Test]
+        public void ApiResult_TryParseErrorReadsStandardErrorEnvelope()
+        {
+            var result = new ApiResult(false, 404,
+                "{\"error\":{\"code\":\"not_found\",\"message\":\"Missing player\"}}",
+                null);
+
+            HealthResponse ignored;
+            ApiErrorResponse error;
+            Assert.IsFalse(result.TryParse(out ignored));
+            Assert.IsTrue(result.TryParseError(out error));
+            Assert.AreEqual("not_found", error.error.code);
+            Assert.AreEqual("Missing player", error.error.message);
+        }
+
+        [Test]
+        public void ApiResult_TryParseRejectsEmptyOrUnsuccessfulResponses()
+        {
+            var noContent = new ApiResult(true, 204, "", null);
+            var failed = new ApiResult(false, 500, "{\"status\":\"error\"}", "server error");
+            HealthResponse parsed;
+
+            Assert.IsFalse(noContent.TryParse(out parsed));
+            Assert.IsFalse(failed.TryParse(out parsed));
+        }
+
+        [Test]
+        public void ProfileListResponse_ParsesArrayOfProfiles()
+        {
+            var result = new ApiResult(true, 200,
+                "{\"profiles\":[{\"player_id\":\"p1\",\"display_name\":\"Player\"}]}",
+                null);
+            ProfileListResponse parsed;
+
+            Assert.IsTrue(result.TryParse(out parsed));
+            Assert.AreEqual(1, parsed.profiles.Length);
+            Assert.AreEqual("p1", parsed.profiles[0].player_id);
+            Assert.AreEqual("Player", parsed.profiles[0].display_name);
+        }
     }
 }
