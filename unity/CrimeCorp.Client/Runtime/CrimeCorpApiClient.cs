@@ -76,7 +76,7 @@ namespace CrimeCorp.Client
         private static string EscapeAssetPath(string assetPath)
         {
             if (String.IsNullOrEmpty(assetPath) || assetPath.StartsWith("/", StringComparison.Ordinal)
-                || assetPath.IndexOf('\\\\') >= 0)
+                || assetPath.IndexOf('\\') >= 0)
                 throw new ArgumentException("Asset path must be relative.", "assetPath");
 
             string[] segments = assetPath.Split('/');
