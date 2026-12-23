@@ -43,9 +43,25 @@ MIGRATIONS: tuple[Migration, ...] = (
             ")"
         ),
     ),
+    Migration(
+        version="2.3.0",
+        name="add_player_mission_states",
+        sql=(
+            "CREATE TABLE IF NOT EXISTS player_mission_states ("
+            "player_id TEXT NOT NULL, "
+            "mission_id TEXT NOT NULL CHECK (length(mission_id) BETWEEN 1 AND 128), "
+            "status TEXT NOT NULL CHECK (status IN ('locked', 'available', 'active', 'completed', 'failed')), "
+            "state_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(state_json)), "
+            "version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1), "
+            "updated_at TEXT NOT NULL, "
+            "PRIMARY KEY (player_id, mission_id), "
+            "FOREIGN KEY (player_id) REFERENCES player_profiles (player_id) ON DELETE CASCADE"
+            ")"
+        ),
+    ),
 )
 
-
+ 
 def version_key(version: str) -> tuple[int, ...]:
     """Convert a dotted numeric version to a sortable tuple."""
     if not re.fullmatch(r"\d+(?:\.\d+)*", version):
