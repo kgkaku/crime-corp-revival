@@ -29,6 +29,7 @@ Preservation research and an **offline-capable, independent local game service a
 - [Technical Inventory](docs/technical-inventory.md)
 - [Development Roadmap](docs/development-roadmap.md)
 - [Research Findings](research/findings.md)
+- [Gameplay Reference](research/gameplay-reference.md) — public-source feature groups and verification requirements; not an implementation spec.
 - [Unity Analysis](docs/unity-analysis) *(existing M1 doc; missing `.md` extension)*
 - [Offline Feasibility](docs/offline-feasibility.md.) *(existing M1 doc; trailing dot in filename)*
 
@@ -200,5 +201,6 @@ Unity `JsonUtility` does not support arbitrary JSON values or dictionaries. Flex
 
 ## Next Steps
 
-1. Run the Unity EditMode suite in Unity 2020.3.20f1 or a compatible LTS editor.
-2. Perform an Android development-build smoke test with the backend on the same device.
+1. Observe the original v0.9.1 startup and gameplay flow.
+2. Verify the public-source feature groups in [Gameplay Reference](research/gameplay-reference.md).
+3. Record confirmed local persistence and network-dependent behavior before designing the next system.
