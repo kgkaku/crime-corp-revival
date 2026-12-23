@@ -30,6 +30,19 @@ MIGRATIONS: tuple[Migration, ...] = (
             "ON economy_ledger (player_id, currency_code, created_at)"
         ),
     ),
+    Migration(
+        version="2.2.0",
+        name="add_player_session_checkpoints",
+        sql=(
+            "CREATE TABLE IF NOT EXISTS player_session_checkpoints ("
+            "player_id TEXT PRIMARY KEY, "
+            "checkpoint_json TEXT NOT NULL CHECK (json_valid(checkpoint_json)), "
+            "version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1), "
+            "updated_at TEXT NOT NULL, "
+            "FOREIGN KEY (player_id) REFERENCES player_profiles (player_id) ON DELETE CASCADE"
+            ")"
+        ),
+    ),
 )
 
 
