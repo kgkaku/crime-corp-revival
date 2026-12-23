@@ -1,0 +1,108 @@
+using System;
+using CrimeCorp.Client;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace CrimeCorp.Client.Tests
+{
+    public sealed class CrimeCorpApiClientTests
+    {
+        private GameObject gameObject;
+        private CrimeCorpApiClient client;
+
+        [SetUp]
+        public void SetUp()
+        {
+            gameObject = new GameObject("CrimeCorpApiClientTests");
+            client = gameObject.AddComponent<CrimeCorpApiClient>();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (gameObject != null)
+                UnityEngine.Object.DestroyImmediate(gameObject);
+        }
+
+        [TestCase("http://127.0.0.1:8000")]
+        [TestCase("http://localhost:8000")]
+        [TestCase("https://[::1]:8443")]
+        public void BaseUrl_AcceptsLoopbackHttpAddresses(string value)
+        {
+            Assert.DoesNotThrow(() => client.BaseUrl = value);
+            Assert.AreEqual(value, client.BaseUrl);
+        }
+
+        [TestCase("https://example.com")]
+        [TestCase("http://192.168.1.10:8000")]
+        [TestCase("ftp://127.0.0.1:8000")]
+        [TestCase("http://user:pass@127.0.0.1:8000")]
+        [TestCase("http://127.0.0.1:8000/api")]
+        [TestCase("http://127.0.0.1:8000?debug=1")]
+        [TestCase("http://127.0.0.1:8000#fragment")]
+        [TestCase("")]
+        [TestCase(null)]
+        public void BaseUrl_RejectsNonLoopbackOrMalformedAddresses(string value)
+        {
+            Assert.Throws<ArgumentException>(() => client.BaseUrl = value);
+        }
+
+        [Test]
+        public void BaseUrl_RemainsUnchangedAfterRejectedAssignment()
+        {
+            string original = client.BaseUrl;
+            Assert.Throws<ArgumentException>(() => client.BaseUrl = "https://example.com");
+            Assert.AreEqual(original, client.BaseUrl);
+        }
+
+        [Test]
+        public void CreateProfileRequest_SerializesExpectedApiField()
+        {
+            string json = JsonUtility.ToJson(new CreateProfileRequest
+            {
+                display_name = "Test Player"
+            });
+
+            StringAssert.Contains("\"display_name\":\"Test Player\"", json);
+        }
+
+        [Test]
+        public void ProgressionRequest_SerializesConcurrencyVersion()
+        {
+            string json = JsonUtility.ToJson(new UpdateProgressionRequest
+            {
+                expected_version = 4,
+                level = 3,
+                experience = 125,
+                current_stage = "stage-a"
+            });
+
+            StringAssert.Contains("\"expected_version\":4", json);
+            StringAssert.Contains("\"experience\":125", json);
+        }
+
+        [Test]
+        public void WalletTransactionRequest_SerializesIdempotencyKey()
+        {
+            string json = JsonUtility.ToJson(new WalletTransactionRequest
+            {
+                delta = 25,
+                reason = "test",
+                idempotency_key = "unity-test-1"
+            });
+
+            StringAssert.Contains("\"idempotency_key\":\"unity-test-1\"", json);
+        }
+
+        [Test]
+        public void ApiResult_PreservesHttpAndTransportDetails()
+        {
+            var result = new ApiResult(false, 409, "{\"error\":{}}", "conflict");
+
+            Assert.IsFalse(result.IsSuccess);
+            Assert.AreEqual(409, result.StatusCode);
+            Assert.AreEqual("{\"error\":{}}", result.Body);
+            Assert.AreEqual("conflict", result.TransportError);
+        }
+    }
+}
