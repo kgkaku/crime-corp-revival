@@ -73,7 +73,12 @@ class SchemaMigrationTests(unittest.TestCase):
                 conn.executescript(db.schema_file.read_text(encoding="utf-8"))
                 conn.execute(
                     "INSERT INTO schema_migrations (version, applied_at) "
-                    "VALUES ('9.0.0', '2026-01-01T00:00:00Z')"
+                    "VALUES (?, '2026-01-01T00:00:00Z')",
+                    (BASELINE_SCHEMA_VERSION,),
+                )
+                conn.execute(
+                    "INSERT INTO schema_migrations (version, applied_at) "
+                    "VALUES ('9.0.0', '2026-01-02T00:00:00Z')"
                 )
             with self.assertRaisesRegex(RuntimeError, "unknown to this backend"):
                 db.initialize()
