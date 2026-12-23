@@ -139,8 +139,8 @@ namespace CrimeCorp.Gameplay
             depot.GetComponent<Renderer>().material =
                 MakeMaterial(new Color(0.95f, 0.68f, 0.16f));
             Object.Destroy(depot.GetComponent<CapsuleCollider>());
-            SphereCollider depotTrigger = depot.AddComponent<SphereCollider>();
-            depotTrigger.radius = 2f;
+            BoxCollider depotTrigger = depot.AddComponent<BoxCollider>();
+            depotTrigger.size = new Vector3(1.2f, 16f, 1.2f);
             depotTrigger.isTrigger = true;
             depot.AddComponent<DepotTrigger>();
             mission.SetRequiredCases(casePositions.Length);
