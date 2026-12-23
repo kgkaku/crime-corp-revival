@@ -107,7 +107,7 @@ namespace CrimeCorp.Client
 
                 ContentAssetResult assetResult = null;
                 bool assetReceived = false;
-                apiClient.DownloadContentAsset(packId, entry.path, result =>
+                apiClient.DownloadContentAsset(packId, manifest.version, entry.path, result =>
                 {
                     assetResult = result;
                     assetReceived = true;
