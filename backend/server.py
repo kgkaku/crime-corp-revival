@@ -246,6 +246,7 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
         wallets = self.server.economy_service.list_wallets(player_id)
         config_entries = self.server.config_service.list_entries()
         missions = self.server.mission_state_service.list_missions(player_id)
+        session_checkpoint = self.server.session_checkpoint_service.get_checkpoint(player_id)
 
         self._send_json(
             HTTPStatus.OK,
@@ -256,6 +257,7 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                 "wallets": [wallet.to_dict() for wallet in wallets],
                 "config": [entry.to_dict() for entry in config_entries],
                 "missions": [mission.to_dict() for mission in missions],
+                "session_checkpoint": session_checkpoint.to_dict() if session_checkpoint is not None else None,
                 "snapshot_at": utc_now_iso(),
             },
         )
