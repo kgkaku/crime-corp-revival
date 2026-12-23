@@ -18,7 +18,7 @@ listed in that manifest:
 
 - `GET /api/v1/content/catalog`
 - `GET /api/v1/content/packs/{pack_id}/manifest`
-- `GET /api/v1/content/packs/{pack_id}/assets/{asset_path}`
+- `GET /api/v1/content/packs/{pack_id}/versions/{version}/assets/{asset_path}`
 
 Each manifest asset entry contains a normalized relative path, SHA-256 digest,
 byte size, and MIME type. The server verifies size and digest before returning
