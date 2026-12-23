@@ -27,6 +27,7 @@ EXPECTED_TABLES = [
     "player_profiles",
     "player_progression",
     "player_progression_events",
+    "player_session_checkpoints",
     "player_wallets",
     "schema_migration_checksums",
     "schema_migrations",
