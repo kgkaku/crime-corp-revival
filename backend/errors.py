@@ -35,7 +35,14 @@ class NotFoundError(BackendError):
 
 
 class ConflictError(BackendError):
-    """Raised on uniqueness or optimistic concurrency conflicts."""
+    """Raised on uniqueness, stack limit, or optimistic concurrency conflicts."""
 
     status = HTTPStatus.CONFLICT
     code = "conflict"
+
+
+class InsufficientFundsError(BackendError):
+    """Raised when a currency debit would produce a negative wallet balance."""
+
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "insufficient_funds"

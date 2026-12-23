@@ -214,7 +214,7 @@ class HealthEndpointTests(unittest.TestCase):
         self.assertEqual(body["status"], "ok")
 
     def test_unimplemented_route_returns_404(self) -> None:
-        status, body, _ = _request_json(f"{self.base_url}/api/v1/items")
+        status, body, _ = _request_json(f"{self.base_url}/api/v1/unknown")
         self.assertEqual(status, 404)
         self.assertEqual(body["error"]["code"], "not_found")
 

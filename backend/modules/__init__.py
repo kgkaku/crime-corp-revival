@@ -1,10 +1,10 @@
-"""Domain module contracts and SQLite implementations (M2.1.0)."""
+"""Domain module contracts and SQLite implementations (M2.2.0)."""
 
-from .economy import EconomyService, LedgerEntry, WalletBalance
+from .economy import EconomyService, LedgerEntry, SQLiteEconomyService, WalletBalance
 from .game_config import ConfigEntry, GameConfigService, SQLiteGameConfigService
-from .inventory import InventoryItem, InventoryService, ItemDefinition
+from .inventory import InventoryItem, InventoryService, ItemDefinition, SQLiteInventoryService
 from .profiles import PlayerProfile, ProfileService, SQLiteProfileService
-from .progression import ProgressionEvent, ProgressionService, ProgressionState
+from .progression import ProgressionEvent, ProgressionService, ProgressionState, SQLiteProgressionService
 
 DOMAIN_MODULES = (
     "profiles",
@@ -28,7 +28,10 @@ __all__ = [
     "ProgressionEvent",
     "ProgressionService",
     "ProgressionState",
+    "SQLiteEconomyService",
     "SQLiteGameConfigService",
+    "SQLiteInventoryService",
     "SQLiteProfileService",
+    "SQLiteProgressionService",
     "WalletBalance",
 ]

@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.1.0` — Functional Player Profile and Game Configuration APIs (with SQLite persistence, input validation, consistent JSON error responses, and automated unit + HTTP integration tests).
+> **Current Milestone:** `M2.2.0` — Complete core local backend covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -11,16 +11,16 @@ Preservation research and an **offline-capable, independent local game service a
 - Do **not** commit original APKs, XAPKs, OBBs, native libraries, or extracted game assets.
 - Do **not** modify or patch the original APK (`com.shorigames.crimecorp` v0.9.1).
 - Do **not** assume or emulate undocumented original-server endpoints.
-- All backend services, schemas, and contracts in this repository are independently authored and client-agnostic.
+- Do **not** invent original Crime Corp gameplay values or item definitions; all services operate purely on client-supplied or project-authored records.
 
 ---
 
 ## Repository Documentation
 
-### Backend Service (`M2.0.0` – `M2.1.0`)
+### Backend Service (`M2.0.0` – `M2.2.0`)
 
 - [Architecture & Diagrams](docs/architecture.md) — Mermaid system/ER diagrams, module boundaries, and Python/SQLite stack rationale.
-- [API Specification (`v1`)](docs/api-specification.md) — Client-agnostic HTTP/JSON contracts (`GET /health`, `/api/v1/profiles*`, and `/api/v1/config*` implemented; remaining modules planned).
+- [API Specification (`v1`)](docs/api-specification.md) — Client-agnostic HTTP/JSON contracts for `/health` and all five `/api/v1/` domains.
 - [SQLite Schema](backend/schema.sql) — Normalized schema covering `profiles`, `progression`, `inventory`, `economy`, `game_config`, and `schema_migrations`.
 
 ### Phase 1 Research & Planning Docs
@@ -40,20 +40,23 @@ Preservation research and an **offline-capable, independent local game service a
 backend/
 ├── __init__.py             # Service, API, and schema version constants
 ├── config.py               # CCR_* environment variable configuration
-├── db.py                   # SQLite adapter (foreign keys, WAL, schema bootstrap)
+├── db.py                   # SQLite adapter (FKs, WAL, busy_timeout, BEGIN IMMEDIATE)
 ├── errors.py               # Shared domain errors mapped to HTTP status codes
-├── schema.sql              # Normalized SQLite schema
-├── server.py               # ThreadingHTTPServer (/health, /api/v1/profiles, /api/v1/config)
-├── modules/                # Domain models, contracts & SQLite services
-│   ├── profiles.py         # SQLiteProfileService (implemented)
-│   ├── game_config.py      # SQLiteGameConfigService (implemented)
-│   ├── progression.py      # Contract (planned)
-│   ├── inventory.py        # Contract (planned)
-│   └── economy.py          # Contract (planned)
+├── schema.sql              # Normalized SQLite schema (unchanged baseline 2.0.0)
+├── server.py               # ThreadingHTTPServer (/health + all /api/v1/ domains)
+├── modules/                # Domain models, contracts & SQLite implementations
+│   ├── profiles.py         # SQLiteProfileService
+│   ├── game_config.py      # SQLiteGameConfigService
+│   ├── progression.py      # SQLiteProgressionService
+│   ├── inventory.py        # SQLiteInventoryService
+│   └── economy.py          # SQLiteEconomyService
 └── tests/
     ├── test_health.py      # Schema, constraints, config & /health tests
-    ├── test_profiles.py    # Profile service unit + HTTP integration tests
-    └── test_game_config.py # Config service unit + HTTP integration tests
+    ├── test_profiles.py    # Profile CRUD, cascade delete & validation tests
+    ├── test_game_config.py # Config CRUD, versioning & namespace tests
+    ├── test_progression.py # Progression, events & concurrency conflict tests
+    ├── test_inventory.py   # Item definitions, adjust/set & stack limit tests
+    └── test_economy.py     # Wallet, ledger, idempotency, rollback & concurrency tests
 ```
 
 ---
@@ -61,8 +64,6 @@ backend/
 ## Setup
 
 **Requirements:** Python **3.12+** (includes SQLite 3.x with JSON support). **No third-party packages or `pip install` needed.**
-
-Verify your runtime:
 
 ```bash
 python3 --version
@@ -72,8 +73,6 @@ python3 -c "import sqlite3; print(sqlite3.sqlite_version)"
 ---
 
 ## Running the Backend Server
-
-Start the local server (creates and initializes the SQLite database automatically):
 
 ```bash
 python3 -m backend.server
@@ -89,12 +88,6 @@ Default URL: `http://127.0.0.1:8000`
 | `CCR_PORT` | `8000` | Listening TCP port (`0` selects an ephemeral port). |
 | `CCR_DB_PATH` | `backend/data/crime_corp_local.db` | SQLite file path, or `:memory:` for ephemeral runs. |
 
-Example running with an in-memory database on port `8080`:
-
-```bash
-CCR_PORT=8080 CCR_DB_PATH=:memory: python3 -m backend.server
-```
-
 ---
 
 ## Testing Instructions
@@ -105,45 +98,51 @@ CCR_PORT=8080 CCR_DB_PATH=:memory: python3 -m backend.server
 python3 -m unittest discover -s backend/tests -v
 ```
 
-Currently runs **17 tests** verifying:
-- Idempotent SQLite schema initialization (all 9 tables created), foreign keys, non-negative balance checks, zero-delta ledger rejection, unique idempotency keys, JSON validity checks, and cascade deletes.
-- `CCR_*` environment configuration parsing and validation.
-- `GET /health` (`200 OK` / `503 degraded`), `404` for unimplemented routes, and `405` with `Allow` headers.
-- Player Profile CRUD (`POST`, `GET`, `PATCH`, `DELETE /api/v1/profiles*`), input validation, error envelopes (`400`/`404`/`405`/`415`), and foreign-key cascade deletion of dependent records.
-- Game Configuration CRUD (`GET`, `PUT /api/v1/config*`), `?namespace=` filtering, atomic version increments, strict JSON validation (rejecting `NaN`/`Infinity`, oversized values, key mismatch, invalid namespaces), and error envelopes.
+Covers:
+- Schema idempotency, foreign keys, `CHECK` constraints, `json_valid`, and cascade deletes.
+- `GET /health` (`200 OK` / `503 degraded`), `404` for unknown routes, and `405` with `Allow` headers.
+- **Profiles:** CRUD lifecycle, validation, cascade deletion across all 5 child tables.
+- **Game Config:** versioned upsert, `?namespace=` filtering, strict JSON validation (`NaN`/`Infinity` rejected).
+- **Progression:** initialization (`expected_version: 0`), updates, concurrent `409` optimistic locking contention, event logging, invalid level/XP rejection.
+- **Inventory:** item definitions, add/remove/set quantities, stack limits, invalid item references (`404`), negative quantity prevention (`409 insufficient_quantity`).
+- **Economy:** credits, debits, immutable ledger, `422 insufficient_funds`, idempotent replay (`200`) vs mismatched key (`409`), forced ledger failure **rollback test**, and 5-thread concurrent debit test.
 
 ### 2. Manual Smoke Test (`curl`)
 
-With the server running on `http://127.0.0.1:8000`:
-
 ```bash
-# Health check (200 OK)
+# Health check
 curl -i http://127.0.0.1:8000/health
 
-# Create a player profile (201 Created)
-curl -i -X POST http://127.0.0.1:8000/api/v1/profiles \
+# Create profile
+curl -s -X POST http://127.0.0.1:8000/api/v1/profiles \
   -H 'Content-Type: application/json' \
-  -d '{"display_name":"PlayerOne","metadata":{}}'
+  -d '{"display_name":"PlayerOne"}'
 
-# List player profiles (200 OK)
-curl -i http://127.0.0.1:8000/api/v1/profiles
-
-# Create or update a config entry (201 Created on v1, 200 OK on v2+)
-curl -i -X PUT http://127.0.0.1:8000/api/v1/config/core.sample_flag \
+# Replace <ID> with player_id from the response above
+# Initialize progression
+curl -i -X PUT http://127.0.0.1:8000/api/v1/profiles/<ID>/progression \
   -H 'Content-Type: application/json' \
-  -d '{"namespace":"core","value":true,"description":"Sample local flag."}'
+  -d '{"expected_version":0,"level":1,"experience":0,"current_stage":"start"}'
 
-# List config entries filtered by namespace (200 OK)
-curl -i 'http://127.0.0.1:8000/api/v1/config?namespace=core'
+# Register an item definition and add 2 units to inventory
+curl -i -X PUT http://127.0.0.1:8000/api/v1/items/sample_token \
+  -H 'Content-Type: application/json' \
+  -d '{"category":"sample","max_stack":10}'
+curl -i -X POST http://127.0.0.1:8000/api/v1/profiles/<ID>/inventory/adjust \
+  -H 'Content-Type: application/json' \
+  -d '{"item_id":"sample_token","delta":2}'
 
-# Unimplemented M2.2+ route (404 Not Found)
-curl -i http://127.0.0.1:8000/api/v1/items
+# Credit wallet idempotently and inspect ledger
+curl -i -X POST http://127.0.0.1:8000/api/v1/profiles/<ID>/wallets/credits/transactions \
+  -H 'Content-Type: application/json' \
+  -d '{"delta":100,"reason":"test_grant","idempotency_key":"demo-1"}'
+curl -i 'http://127.0.0.1:8000/api/v1/profiles/<ID>/economy/ledger?currency_code=credits'
 ```
 
 ---
 
-## Next Steps (`M2.2+`)
+## Next Steps
 
-1. Implement SQLite services and `/api/v1/*` routes for `progression`, `inventory`, and `economy` (atomic ledger & optimistic concurrency).
-2. Add a versioned schema migration runner beyond baseline `2.0.0`.
+1. Add a versioned schema migration runner beyond baseline `2.0.0`.
+2. Add an optional C#/Unity client wrapper once an independent or authorized client target is established.
 3. Clean up the two M1 doc filename typos (`docs/unity-analysis` and `docs/offline-feasibility.md.`).
