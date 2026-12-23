@@ -35,19 +35,26 @@ class Database:
     def _configure_connection(self, conn: sqlite3.Connection) -> sqlite3.Connection:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("PRAGMA busy_timeout = 5000;")
         if not self._is_memory:
             conn.execute("PRAGMA journal_mode = WAL;")
         return conn
 
     @contextmanager
-    def connect(self) -> Iterator[sqlite3.Connection]:
-        """Yield a configured SQLite connection inside a safe transaction context."""
+    def connect(self, *, immediate: bool = False) -> Iterator[sqlite3.Connection]:
+        """Yield a configured SQLite connection inside a safe transaction context.
+
+        When immediate=True, begins an IMMEDIATE write transaction up front so
+        concurrent read-modify-write sequences serialize cleanly without races.
+        """
         if self._is_memory:
             with self._lock:
                 if self._memory_conn is None:
                     self._memory_conn = self._configure_connection(
                         sqlite3.connect(":memory:", check_same_thread=False)
                     )
+                if immediate:
+                    self._memory_conn.execute("BEGIN IMMEDIATE;")
                 try:
                     yield self._memory_conn
                     self._memory_conn.commit()
@@ -58,6 +65,8 @@ class Database:
 
         conn = self._configure_connection(sqlite3.connect(self.db_path, timeout=5.0))
         try:
+            if immediate:
+                conn.execute("BEGIN IMMEDIATE;")
             yield conn
             conn.commit()
         except Exception:

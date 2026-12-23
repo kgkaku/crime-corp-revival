@@ -1,4 +1,4 @@
-"""Runnable HTTP server exposing /health, /api/v1/profiles, and /api/v1/config (M2.1.0)."""
+"""Runnable HTTP server exposing /health and all core /api/v1/ gameplay services (M2.2.0)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,14 @@ from . import API_VERSION, SERVICE_NAME, SERVICE_VERSION
 from .config import ServerConfig
 from .db import Database, utc_now_iso
 from .errors import BackendError, NotFoundError, ValidationError
-from .modules import SQLiteGameConfigService, SQLiteProfileService
+from .modules import (
+    ItemDefinition,
+    SQLiteEconomyService,
+    SQLiteGameConfigService,
+    SQLiteInventoryService,
+    SQLiteProfileService,
+    SQLiteProgressionService,
+)
 
 MAX_REQUEST_BODY_BYTES = 65_536
 
@@ -30,10 +37,16 @@ class BackendHTTPServer(ThreadingHTTPServer):
         database: Database,
         profile_service: SQLiteProfileService | None = None,
         config_service: SQLiteGameConfigService | None = None,
+        progression_service: SQLiteProgressionService | None = None,
+        inventory_service: SQLiteInventoryService | None = None,
+        economy_service: SQLiteEconomyService | None = None,
     ) -> None:
         self.database = database
         self.profile_service = profile_service or SQLiteProfileService(database)
         self.config_service = config_service or SQLiteGameConfigService(database)
+        self.progression_service = progression_service or SQLiteProgressionService(database)
+        self.inventory_service = inventory_service or SQLiteInventoryService(database)
+        self.economy_service = economy_service or SQLiteEconomyService(database)
         self.started_monotonic = time.monotonic()
         super().__init__(server_address, BackendRequestHandler)
 
@@ -97,8 +110,26 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
             raw_path = raw_path.rstrip("/")
         return raw_path or "/"
 
-    def _query_params(self) -> dict[str, list[str]]:
-        return parse_qs(urlparse(self.path).query, keep_blank_values=True)
+    def _query_params(self, allowed: set[str]) -> dict[str, str]:
+        parsed = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+        unknown = sorted(set(parsed.keys()) - allowed)
+        if unknown:
+            raise ValidationError(f"Unknown query parameter(s): {', '.join(unknown)}.")
+        result: dict[str, str] = {}
+        for key, values in parsed.items():
+            if len(values) != 1:
+                raise ValidationError(f"Query parameter '{key}' must be provided at most once.")
+            result[key] = values[0]
+        return result
+
+    def _parse_limit(self, params: dict[str, str], default: int = 50) -> int:
+        if "limit" not in params:
+            return default
+        raw = params["limit"]
+        try:
+            return int(raw)
+        except ValueError as exc:
+            raise ValidationError("Query parameter 'limit' must be an integer.") from exc
 
     def _read_json_object(self) -> dict[str, Any]:
         content_type = self.headers.get("Content-Type")
@@ -153,7 +184,7 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
             raise ValidationError(f"Unknown field(s): {', '.join(unknown)}.")
 
     # ------------------------------------------------------------------
-    # Route handlers
+    # Health
     # ------------------------------------------------------------------
     def _handle_health(self) -> None:
         uptime_seconds = round(time.monotonic() - self.server.started_monotonic, 3)
@@ -193,6 +224,9 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
             },
         )
 
+    # ------------------------------------------------------------------
+    # Player Profiles
+    # ------------------------------------------------------------------
     def _handle_profiles_collection(self) -> None:
         if self.command == "GET":
             profiles = self.server.profile_service.list_profiles()
@@ -245,21 +279,205 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
             return
         self._reject_method(("DELETE", "GET", "PATCH"))
 
+    # ------------------------------------------------------------------
+    # Progression
+    # ------------------------------------------------------------------
+    def _handle_progression(self, player_id: str) -> None:
+        if self.command == "GET":
+            state = self.server.progression_service.get_progression(player_id)
+            if state is None:
+                raise NotFoundError(f"Progression record for player '{player_id}' was not found.")
+            self._send_json(HTTPStatus.OK, state.to_dict())
+            return
+        if self.command == "PUT":
+            body = self._read_json_object()
+            self._validate_allowed_keys(
+                body,
+                {"expected_version", "level", "experience", "current_stage", "state"},
+            )
+            for field in ("expected_version", "level", "experience"):
+                if field not in body:
+                    raise ValidationError(f"Field '{field}' is required.")
+            if "state" in body and body["state"] is None:
+                raise ValidationError("Field 'state' must be a JSON object.")
+            updated = self.server.progression_service.update_progression(
+                player_id,
+                expected_version=body["expected_version"],
+                level=body["level"],
+                experience=body["experience"],
+                current_stage=body["current_stage"] if "current_stage" in body else None,
+                state=body["state"] if "state" in body else None,
+            )
+            status = HTTPStatus.CREATED if updated.version == 1 else HTTPStatus.OK
+            self._send_json(status, updated.to_dict())
+            return
+        self._reject_method(("GET", "PUT"))
+
+    def _handle_progression_events(self, player_id: str) -> None:
+        if self.command == "GET":
+            params = self._query_params({"limit"})
+            limit = self._parse_limit(params)
+            events = self.server.progression_service.list_events(player_id, limit=limit)
+            self._send_json(HTTPStatus.OK, {"events": [e.to_dict() for e in events]})
+            return
+        if self.command == "POST":
+            body = self._read_json_object()
+            self._validate_allowed_keys(body, {"event_type", "reference_id", "payload"})
+            if "event_type" not in body:
+                raise ValidationError("Field 'event_type' is required.")
+            if "payload" in body and body["payload"] is None:
+                raise ValidationError("Field 'payload' must be a JSON object.")
+            event = self.server.progression_service.record_event(
+                player_id,
+                event_type=body["event_type"],
+                reference_id=body["reference_id"] if "reference_id" in body else None,
+                payload=body["payload"] if "payload" in body else None,
+            )
+            self._send_json(HTTPStatus.CREATED, event.to_dict())
+            return
+        self._reject_method(("GET", "POST"))
+
+    # ------------------------------------------------------------------
+    # Inventory & Item Definitions
+    # ------------------------------------------------------------------
+    def _handle_items_collection(self) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        items = self.server.inventory_service.list_definitions()
+        self._send_json(HTTPStatus.OK, {"items": [item.to_dict() for item in items]})
+
+    def _handle_item_definition(self, item_id: str) -> None:
+        if self.command == "GET":
+            item = self.server.inventory_service.get_definition(item_id)
+            if item is None:
+                raise NotFoundError(f"Item definition '{item_id}' was not found.")
+            self._send_json(HTTPStatus.OK, item.to_dict())
+            return
+        if self.command == "PUT":
+            body = self._read_json_object()
+            self._validate_allowed_keys(
+                body,
+                {"item_id", "category", "max_stack", "is_consumable", "attributes"},
+            )
+            if "item_id" in body and body["item_id"] != item_id:
+                raise ValidationError("Field 'item_id' must match the URL path key.")
+            if "category" not in body:
+                raise ValidationError("Field 'category' is required.")
+            if "attributes" in body and body["attributes"] is None:
+                raise ValidationError("Field 'attributes' must be a JSON object.")
+            definition = ItemDefinition(
+                item_id=item_id,
+                category=body["category"],
+                max_stack=body["max_stack"] if "max_stack" in body else 1,
+                is_consumable=body["is_consumable"] if "is_consumable" in body else False,
+                attributes=body["attributes"] if "attributes" in body else {},
+            )
+            stored, created = self.server.inventory_service.upsert_definition_with_status(definition)
+            status = HTTPStatus.CREATED if created else HTTPStatus.OK
+            self._send_json(status, stored.to_dict())
+            return
+        self._reject_method(("GET", "PUT"))
+
+    def _handle_inventory_collection(self, player_id: str) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        items = self.server.inventory_service.list_inventory(player_id)
+        self._send_json(HTTPStatus.OK, {"items": [item.to_dict() for item in items]})
+
+    def _handle_inventory_adjust(self, player_id: str) -> None:
+        if self.command != "POST":
+            self._reject_method(("POST",))
+            return
+        body = self._read_json_object()
+        self._validate_allowed_keys(body, {"item_id", "delta", "instance_data"})
+        if "item_id" not in body:
+            raise ValidationError("Field 'item_id' is required.")
+        if "delta" not in body:
+            raise ValidationError("Field 'delta' is required.")
+        if "instance_data" in body and body["instance_data"] is None:
+            raise ValidationError("Field 'instance_data' must be a JSON object.")
+        item = self.server.inventory_service.adjust_quantity(
+            player_id,
+            body["item_id"],
+            body["delta"],
+            instance_data=body["instance_data"] if "instance_data" in body else None,
+        )
+        self._send_json(HTTPStatus.OK, item.to_dict())
+
+    def _handle_inventory_item(self, player_id: str, item_id: str) -> None:
+        if self.command != "PUT":
+            self._reject_method(("PUT",))
+            return
+        body = self._read_json_object()
+        self._validate_allowed_keys(body, {"item_id", "quantity", "instance_data"})
+        if "item_id" in body and body["item_id"] != item_id:
+            raise ValidationError("Field 'item_id' must match the URL path key.")
+        if "quantity" not in body:
+            raise ValidationError("Field 'quantity' is required.")
+        if "instance_data" in body and body["instance_data"] is None:
+            raise ValidationError("Field 'instance_data' must be a JSON object.")
+        item = self.server.inventory_service.set_quantity(
+            player_id,
+            item_id,
+            body["quantity"],
+            instance_data=body["instance_data"] if "instance_data" in body else None,
+        )
+        self._send_json(HTTPStatus.OK, item.to_dict())
+
+    # ------------------------------------------------------------------
+    # Virtual Economy
+    # ------------------------------------------------------------------
+    def _handle_wallets(self, player_id: str) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        wallets = self.server.economy_service.list_wallets(player_id)
+        self._send_json(HTTPStatus.OK, {"wallets": [w.to_dict() for w in wallets]})
+
+    def _handle_wallet_transaction(self, player_id: str, currency_code: str) -> None:
+        if self.command != "POST":
+            self._reject_method(("POST",))
+            return
+        body = self._read_json_object()
+        self._validate_allowed_keys(body, {"delta", "reason", "idempotency_key"})
+        if "delta" not in body:
+            raise ValidationError("Field 'delta' is required.")
+        if "reason" not in body:
+            raise ValidationError("Field 'reason' is required.")
+        entry, created = self.server.economy_service.apply_transaction_with_status(
+            player_id,
+            currency_code,
+            delta=body["delta"],
+            reason=body["reason"],
+            idempotency_key=body["idempotency_key"] if "idempotency_key" in body else None,
+        )
+        status = HTTPStatus.CREATED if created else HTTPStatus.OK
+        self._send_json(status, entry.to_dict())
+
+    def _handle_economy_ledger(self, player_id: str) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        params = self._query_params({"currency_code", "limit"})
+        limit = self._parse_limit(params)
+        entries = self.server.economy_service.list_ledger(
+            player_id,
+            currency_code=params.get("currency_code"),
+            limit=limit,
+        )
+        self._send_json(HTTPStatus.OK, {"entries": [e.to_dict() for e in entries]})
+
+    # ------------------------------------------------------------------
+    # Game Configuration
+    # ------------------------------------------------------------------
     def _handle_config_collection(self) -> None:
         if self.command != "GET":
             self._reject_method(("GET",))
             return
-        params = self._query_params()
-        unknown_params = sorted(set(params.keys()) - {"namespace"})
-        if unknown_params:
-            raise ValidationError(f"Unknown query parameter(s): {', '.join(unknown_params)}.")
-        namespace: str | None = None
-        if "namespace" in params:
-            values = params["namespace"]
-            if len(values) != 1:
-                raise ValidationError("Query parameter 'namespace' must be provided at most once.")
-            namespace = values[0]
-        entries = self.server.config_service.list_entries(namespace=namespace)
+        params = self._query_params({"namespace"})
+        entries = self.server.config_service.list_entries(namespace=params.get("namespace"))
         self._send_json(HTTPStatus.OK, {"entries": [e.to_dict() for e in entries]})
 
     def _handle_config_item(self, config_key: str) -> None:
@@ -294,35 +512,70 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------------
     def _dispatch(self) -> None:
         path = self._normalized_path()
+        segments = [seg for seg in path.split("/") if seg]
         try:
-            if path == "/health":
+            if segments == ["health"]:
                 if self.command != "GET":
                     self._reject_method(("GET",))
                     return
                 self._handle_health()
                 return
 
-            if path == "/api/v1/profiles":
-                self._handle_profiles_collection()
-                return
+            if len(segments) >= 3 and segments[:2] == ["api", "v1"]:
+                resource = segments[2]
 
-            if path.startswith("/api/v1/profiles/"):
-                remainder = path[len("/api/v1/profiles/") :]
-                if "/" not in remainder:
-                    player_id = unquote(remainder)
-                    self._handle_profile_item(player_id)
-                    return
+                if resource == "profiles":
+                    if len(segments) == 3:
+                        self._handle_profiles_collection()
+                        return
+                    player_id = unquote(segments[3])
+                    if len(segments) == 4:
+                        self._handle_profile_item(player_id)
+                        return
+                    sub = segments[4]
+                    if sub == "progression":
+                        if len(segments) == 5:
+                            self._handle_progression(player_id)
+                            return
+                        if len(segments) == 6 and segments[5] == "events":
+                            self._handle_progression_events(player_id)
+                            return
+                    elif sub == "inventory":
+                        if len(segments) == 5:
+                            self._handle_inventory_collection(player_id)
+                            return
+                        if len(segments) == 6:
+                            if segments[5] == "adjust":
+                                self._handle_inventory_adjust(player_id)
+                            else:
+                                self._handle_inventory_item(player_id, unquote(segments[5]))
+                            return
+                    elif sub == "wallets":
+                        if len(segments) == 5:
+                            self._handle_wallets(player_id)
+                            return
+                        if len(segments) == 7 and segments[6] == "transactions":
+                            self._handle_wallet_transaction(player_id, unquote(segments[5]))
+                            return
+                    elif sub == "economy" and len(segments) == 6 and segments[5] == "ledger":
+                        self._handle_economy_ledger(player_id)
+                        return
 
-            if path == "/api/v1/config":
-                self._handle_config_collection()
-                return
+                elif resource == "items":
+                    if len(segments) == 3:
+                        self._handle_items_collection()
+                        return
+                    if len(segments) == 4:
+                        self._handle_item_definition(unquote(segments[3]))
+                        return
 
-            if path.startswith("/api/v1/config/"):
-                remainder = path[len("/api/v1/config/") :]
-                if "/" not in remainder:
-                    config_key = unquote(remainder)
-                    self._handle_config_item(config_key)
-                    return
+                elif resource == "config":
+                    if len(segments) == 3:
+                        self._handle_config_collection()
+                        return
+                    if len(segments) == 4:
+                        self._handle_config_item(unquote(segments[3]))
+                        return
 
             self._send_error(
                 HTTPStatus.NOT_FOUND,
