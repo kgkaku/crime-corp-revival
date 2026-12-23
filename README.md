@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.2.0` — Complete core local backend covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.3.0` — Standard-library Python HTTP client and end-to-end persistence integration tests in progress. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -141,8 +141,16 @@ curl -i 'http://127.0.0.1:8000/api/v1/profiles/<ID>/economy/ledger?currency_code
 
 ---
 
+## Python Client Library (M2.3.0)
+
+- [Python Client Guide](docs/python-client.md) — local HTTP client setup, methods, and error handling.
+- `backend/client.py` — synchronous client for profiles, config, progression, inventory, and economy.
+- `backend/tests/test_client.py` — end-to-end HTTP lifecycle and SQLite persistence-after-restart tests.
+
+Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
+
 ## Next Steps
 
-1. Add a versioned schema migration runner beyond baseline `2.0.0`.
-2. Add an optional C#/Unity client wrapper once an independent or authorized client target is established.
-3. Clean up the two M1 doc filename typos (`docs/unity-analysis` and `docs/offline-feasibility.md.`).
+1. Run the complete test suite in a Python 3.12 environment and fix any failures.
+2. Add a versioned schema migration runner beyond baseline `2.0.0`.
+3. Add an optional C#/Unity client wrapper once an independent or authorized client target is established.
