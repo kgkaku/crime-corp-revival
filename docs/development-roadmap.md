@@ -1,53 +1,53 @@
-Crime Corp Revival Development Roadmap
+# Crime Corp Revival Development Roadmap
 
-Phase 1: Preservation
+## Phase 1: Preservation and technical inventory
 
-- [x] Identify original game package.
-- [x] Record package components.
-- [x] Identify Unity version.
-- [x] Confirm IL2CPP and ARM64.
-- [ ] Record SHA-256 checksums.
-- [ ] Complete technical documentation.
+- [x] Identify original game package and package components.
+- [x] Identify Unity version, IL2CPP, and ARM64 target.
+- [ ] Record SHA-256 checksums and archive metadata.
+- [x] Document current technical inventory and offline feasibility limits.
 
-Phase 2: Architecture Research
+## Phase 2: Local backend foundation
 
-- [ ] Document original gameplay systems.
-- [ ] Investigate offline startup requirements.
-- [ ] Research official backend documentation.
-- [ ] Identify remote content dependencies.
-- [ ] Establish integration feasibility.
+- [x] Build lightweight Python standard-library HTTP service.
+- [x] Add SQLite profiles, configuration, progression, inventory, and economy services.
+- [x] Add database migrations, integrity checks, backup, and restore.
+- [x] Add Python client and Unity C# client for this project's own API.
+- [x] Add automated backend tests and CI.
+- [ ] Validate runtime operation on the target Android phone.
 
-Phase 3: Development Environment
+## Phase 3: Offline revival architecture
 
-- [x] Create private GitHub repository.
-- [ ] Select Android-compatible coding agent.
-- [ ] Configure cloud build environment.
-- [ ] Verify source control workflow.
+- [x] Record the Power Rangers: Legacy Wars community revival as an architectural reference.
+- [x] Define local-first startup, local persistence, local asset/configuration requirements, and airplane-mode acceptance tests.
+- [ ] Determine whether Crime Corp has a supported local integration/configuration route.
+- [ ] Establish the Android local-service lifecycle for an independent or authorized client.
+- [ ] Map required local configuration and asset dependencies from verified evidence.
 
-Phase 4: Technical Implementation
+## Phase 4: Crime Corp behavior verification
 
-- [ ] Establish authorized integration strategy.
-- [ ] Design local persistence.
-- [ ] Plan profile and inventory services.
-- [ ] Plan mission and progression systems.
-- [ ] Build a small verified prototype.
+- [ ] Document verified v0.9.1 screens, startup transitions, and gameplay loops.
+- [ ] Separate confirmed behavior from public-source descriptions and unknowns.
+- [ ] Identify which features work locally and which depend on unavailable remote services.
+- [ ] Define game-specific data only from reliable observations or clearly documented project-authored decisions.
 
-Phase 5: Testing
+## Phase 5: Offline runtime and validation
 
-- [ ] Test offline startup.
-- [ ] Test save and load.
-- [ ] Test gameplay consistency.
-- [ ] Test Android performance.
-- [ ] Test installation stability.
+- [ ] Build an offline boot path for an independent or authorized client.
+- [ ] Verify local save/load across app restarts.
+- [ ] Implement local substitutes only for verified online-only features where needed.
+- [ ] Pass cold-start and gameplay tests with airplane mode enabled.
+- [ ] Measure memory, storage, startup time, and stability on the target low-end Android phone.
 
-Project Constraints
+## Project constraints
 
-- Android-only development.
-- AntiGem as planned coding agent.
-- Limited device storage.
-- Prefer free development tools.
-- Preserve original gameplay as the priority.
+- Android-only development and testing.
+- Low-end phone, limited storage, and minimal dependencies.
+- Prefer free tools and standard-library backend components.
+- Preserve Crime Corp's verified identity and gameplay as the priority.
+- Do not claim original-APK compatibility without a demonstrated supported integration path.
+- Do not commit original APKs, extracted proprietary assets, or undocumented service assumptions.
 
-Current Milestone
+## Current milestone
 
-M1.3 - Technical Documentation and Project Organization.
+**Offline revival architecture baseline.** The local backend foundation exists. The next proof is an independent/authorized local runtime and offline boot path, while the original client's integration feasibility remains unverified.
