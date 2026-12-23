@@ -24,6 +24,7 @@ EXPECTED_TABLES = [
     "game_config",
     "item_definitions",
     "player_inventory",
+    "player_mission_states",
     "player_profiles",
     "player_progression",
     "player_progression_events",
