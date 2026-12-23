@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.9.0` — Typed Unity response DTOs and safe parsing helpers for API success and error responses. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M3.0.0` — First playable Unity greybox prototype with an urban district, third-person Android touch controls, follow camera, and a three-item delivery mission. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -14,6 +14,13 @@ Preservation research and an **offline-capable, independent local game service a
 - Do **not** invent original Crime Corp gameplay values or item definitions; all services operate purely on client-supplied or project-authored records.
 
 ---
+
+## First Playable Prototype (M3.0.0)
+
+- [Prototype Setup Guide](docs/first-playable-prototype.md) — import the gameplay scripts into Unity and create the first playable scene.
+- `unity/CrimeCorp.Gameplay/Runtime/` — runtime-generated urban district, third-person mobile controller, follow camera, and collection mission.
+- The prototype uses only Unity primitive geometry and does not require external assets.
+- The independent backend and client SDK are not yet connected to the mission loop.
 
 ## Repository Documentation
 
