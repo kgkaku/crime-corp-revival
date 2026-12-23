@@ -127,6 +127,19 @@ namespace CrimeCorp.Client.Tests
         }
 
         [Test]
+        public void ContentPackLoadResult_IdentifiesCacheVersusBackendStartup()
+        {
+            var manifest = new ContentPackManifestResponse();
+            var cached = ContentPackLoadResult.Success(manifest, "/cache", true);
+            var downloaded = ContentPackLoadResult.Success(manifest, "/cache");
+
+            Assert.IsTrue(cached.IsSuccess);
+            Assert.IsTrue(cached.UsedCache);
+            Assert.IsFalse(downloaded.UsedCache);
+            Assert.IsFalse(ContentPackLoadResult.Failure("missing").UsedCache);
+        }
+
+        [Test]
         public void ApiResult_PreservesHttpAndTransportDetails()
         {
             var result = new ApiResult(false, 409, "{\"error\":{}}", "conflict");
