@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.8.0` — Complete Unity client coverage for the independent API v1, with bounded pagination and raw JSON support for flexible payloads. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.9.0` — Typed Unity response DTOs and safe parsing helpers for API success and error responses. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -189,6 +189,14 @@ The Unity tests require the Unity Test Framework in the Editor. GitHub Actions c
 - [Unity API Coverage Guide](docs/unity-api-coverage.md) — newly supported endpoints, raw JSON payload requirements, and pagination bounds.
 - The Unity client now exposes profile CRUD, progression events, item definitions, inventory writes, game configuration, and economy ledger operations in addition to the original methods.
 - Flexible JSON fields are accepted as caller-supplied JSON object strings because Unity `JsonUtility` does not serialize arbitrary JSON values.
+
+## Typed Unity API Responses (M2.9.0)
+
+- [Typed Response Guide](docs/unity-typed-responses.md) — parse success DTOs and standard error envelopes.
+- `ApiResult.TryParse<T>` and `TryParseError` provide safe parsing while preserving raw response bodies.
+- Response DTOs cover profiles, progression, inventory, item definitions, wallets, ledger entries, configuration metadata, health, and errors.
+
+Unity `JsonUtility` does not support arbitrary JSON values or dictionaries. Flexible fields remain accessible through the raw response body and require a dedicated parser when needed.
 
 ## Next Steps
 
