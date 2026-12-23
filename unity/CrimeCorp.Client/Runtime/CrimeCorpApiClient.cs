@@ -269,5 +269,41 @@ namespace CrimeCorp.Client
             Body = body;
             TransportError = transportError;
         }
+
+        public bool TryParse<T>(out T value) where T : class
+        {
+            value = null;
+            if (!IsSuccess || String.IsNullOrWhiteSpace(Body))
+                return false;
+
+            try
+            {
+                value = JsonUtility.FromJson<T>(Body);
+                return value != null;
+            }
+            catch (Exception)
+            {
+                value = null;
+                return false;
+            }
+        }
+
+        public bool TryParseError(out ApiErrorResponse value)
+        {
+            value = null;
+            if (String.IsNullOrWhiteSpace(Body))
+                return false;
+
+            try
+            {
+                value = JsonUtility.FromJson<ApiErrorResponse>(Body);
+                return value != null && value.error != null;
+            }
+            catch (Exception)
+            {
+                value = null;
+                return false;
+            }
+        }
     }
 }

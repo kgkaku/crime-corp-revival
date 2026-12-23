@@ -53,4 +53,133 @@ namespace CrimeCorp.Client
         public string updated_at;
         public string last_seen_at;
     }
+
+    [Serializable]
+    public sealed class ApiErrorResponse
+    {
+        public ApiErrorDetail error;
+    }
+
+    [Serializable]
+    public sealed class ApiErrorDetail
+    {
+        public string code;
+        public string message;
+    }
+
+    [Serializable]
+    public sealed class ProfileListResponse
+    {
+        public PlayerProfileResponse[] profiles;
+    }
+
+    [Serializable]
+    public sealed class ProgressionStateResponse
+    {
+        public string player_id;
+        public int level;
+        public long experience;
+        public string current_stage;
+        public int version;
+        public string updated_at;
+    }
+
+    [Serializable]
+    public sealed class ProgressionEventResponse
+    {
+        public string event_id;
+        public string player_id;
+        public string event_type;
+        public string reference_id;
+        public string created_at;
+    }
+
+    [Serializable]
+    public sealed class ProgressionEventListResponse
+    {
+        public ProgressionEventResponse[] events;
+    }
+
+    [Serializable]
+    public sealed class ItemDefinitionResponse
+    {
+        public string item_id;
+        public string category;
+        public int max_stack;
+        public bool is_consumable;
+        public string created_at;
+        public string updated_at;
+    }
+
+    [Serializable]
+    public sealed class ItemDefinitionListResponse
+    {
+        public ItemDefinitionResponse[] items;
+    }
+
+    [Serializable]
+    public sealed class InventoryItemResponse
+    {
+        public string player_id;
+        public string item_id;
+        public int quantity;
+        public string updated_at;
+    }
+
+    [Serializable]
+    public sealed class InventoryListResponse
+    {
+        public InventoryItemResponse[] items;
+    }
+
+    [Serializable]
+    public sealed class WalletBalanceResponse
+    {
+        public string player_id;
+        public string currency_code;
+        public long balance;
+        public string updated_at;
+    }
+
+    [Serializable]
+    public sealed class WalletListResponse
+    {
+        public WalletBalanceResponse[] wallets;
+    }
+
+    [Serializable]
+    public sealed class LedgerEntryResponse
+    {
+        public string transaction_id;
+        public string player_id;
+        public string currency_code;
+        public long delta;
+        public long balance_after;
+        public string reason;
+        public string idempotency_key;
+        public string created_at;
+    }
+
+    [Serializable]
+    public sealed class LedgerListResponse
+    {
+        public LedgerEntryResponse[] entries;
+    }
+
+    [Serializable]
+    public sealed class ConfigEntryResponse
+    {
+        public string config_key;
+        public string @namespace;
+        public string description;
+        public int version;
+        public string created_at;
+        public string updated_at;
+    }
+
+    [Serializable]
+    public sealed class ConfigEntryListResponse
+    {
+        public ConfigEntryResponse[] entries;
+    }
 }
