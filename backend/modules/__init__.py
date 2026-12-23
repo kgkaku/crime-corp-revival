@@ -6,6 +6,7 @@ from .inventory import InventoryItem, InventoryService, ItemDefinition, SQLiteIn
 from .profiles import PlayerProfile, ProfileService, SQLiteProfileService
 from .progression import ProgressionEvent, ProgressionService, ProgressionState, SQLiteProgressionService
 from .session_checkpoints import SessionCheckpoint, SessionCheckpointService, SQLiteSessionCheckpointService
+from .missions import MissionState, MissionStateService, SQLiteMissionStateService
 
 DOMAIN_MODULES = (
     "profiles",
@@ -37,5 +38,8 @@ __all__ = [
     "SessionCheckpoint",
     "SessionCheckpointService",
     "SQLiteSessionCheckpointService",
+    "MissionState",
+    "MissionStateService",
+    "SQLiteMissionStateService",
     "WalletBalance",
 ]
