@@ -590,15 +590,15 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
         self._send_json(
             HTTPStatus.OK,
             manifest,
-            extra_headers={"ETag": '"' + digest + '"', "Cache-Control": "no-cache"},
+            extra_headers={"ETag": '"' + digest + '"'},
         )
 
-    def _handle_content_asset(self, pack_id: str, asset_path: str) -> None:
+    def _handle_content_asset(self, pack_id: str, version: str, asset_path: str) -> None:
         if self.command != "GET":
             self._reject_method(("GET",))
             return
         self._query_params(set())
-        data, asset = self.server.content_store.read_asset(pack_id, asset_path)
+        data, asset = self.server.content_store.read_asset(pack_id, version, asset_path)
         etag = '"' + asset.sha256 + '"'
         if self.headers.get("If-None-Match") == etag:
             self.send_response(HTTPStatus.NOT_MODIFIED)
@@ -735,9 +735,12 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                     if len(segments) == 6 and segments[3] == "packs" and segments[5] == "manifest":
                         self._handle_content_manifest(unquote(segments[4]))
                         return
-                    if len(segments) >= 7 and segments[3] == "packs" and segments[5] == "assets":
-                        asset_path = "/".join(unquote(part) for part in segments[6:])
-                        self._handle_content_asset(unquote(segments[4]), asset_path)
+                    if (len(segments) >= 9 and segments[3] == "packs"
+                            and segments[5] == "versions" and segments[7] == "assets"):
+                        asset_path = "/".join(unquote(part) for part in segments[8:])
+                        self._handle_content_asset(
+                            unquote(segments[4]), unquote(segments[6]), asset_path
+                        )
                         return
 
                 elif resource == "config":
