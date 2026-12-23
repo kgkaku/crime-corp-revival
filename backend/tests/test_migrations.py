@@ -25,7 +25,7 @@ class SchemaMigrationTests(unittest.TestCase):
                     "SELECT version, checksum FROM schema_migration_checksums"
                 ).fetchall()
             self.assertIsNotNone(index)
-            self.assertEqual([row["version"] for row in history], ["2.1.0"])
+            self.assertEqual([row["version"] for row in history], ["2.1.0", "2.2.0"])
             self.assertEqual(len(history[0]["checksum"]), 64)
             db.close()
 
@@ -61,7 +61,7 @@ class SchemaMigrationTests(unittest.TestCase):
             db.initialize()
             with db.connect() as conn:
                 count = conn.execute(
-                    "SELECT COUNT(*) FROM schema_migrations WHERE version='2.1.0'"
+                    "SELECT COUNT(*) FROM schema_migrations WHERE version='2.2.0'"
                 ).fetchone()[0]
             self.assertEqual(count, 1)
             db.close()
