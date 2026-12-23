@@ -21,6 +21,7 @@ from .modules import (
     SQLiteInventoryService,
     SQLiteProfileService,
     SQLiteProgressionService,
+    SQLiteSessionCheckpointService,
 )
 
 MAX_REQUEST_BODY_BYTES = 65_536
@@ -47,6 +48,7 @@ class BackendHTTPServer(ThreadingHTTPServer):
         self.progression_service = progression_service or SQLiteProgressionService(database)
         self.inventory_service = inventory_service or SQLiteInventoryService(database)
         self.economy_service = economy_service or SQLiteEconomyService(database)
+        self.session_checkpoint_service = SQLiteSessionCheckpointService(database)
         self.started_monotonic = time.monotonic()
         super().__init__(server_address, BackendRequestHandler)
 
@@ -253,6 +255,32 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                 "snapshot_at": utc_now_iso(),
             },
         )
+
+    # ------------------------------------------------------------------
+    # Persistent Session Checkpoints
+    # ------------------------------------------------------------------
+    def _handle_session_checkpoint(self, player_id: str) -> None:
+        if self.command == "GET":
+            checkpoint = self.server.session_checkpoint_service.get_checkpoint(player_id)
+            if checkpoint is None:
+                raise NotFoundError(f"Session checkpoint for player '{player_id}' was not found.")
+            self._send_json(HTTPStatus.OK, checkpoint.to_dict())
+            return
+        if self.command == "PUT":
+            body = self._read_json_object()
+            self._validate_allowed_keys(body, {"expected_version", "checkpoint"})
+            for field in ("expected_version", "checkpoint"):
+                if field not in body:
+                    raise ValidationError(f"Field '{field}' is required.")
+            saved = self.server.session_checkpoint_service.save_checkpoint(
+                player_id,
+                expected_version=body["expected_version"],
+                checkpoint=body["checkpoint"],
+            )
+            status = HTTPStatus.CREATED if saved.version == 1 else HTTPStatus.OK
+            self._send_json(status, saved.to_dict())
+            return
+        self._reject_method(("GET", "PUT"))
 
     # ------------------------------------------------------------------
     # Player Profiles
@@ -564,6 +592,9 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                         return
                     if len(segments) == 5 and segments[4] == "bootstrap":
                         self._handle_player_bootstrap(player_id)
+                        return
+                    if len(segments) == 5 and segments[4] == "session-checkpoint":
+                        self._handle_session_checkpoint(player_id)
                         return
                     sub = segments[4]
                     if sub == "progression":
