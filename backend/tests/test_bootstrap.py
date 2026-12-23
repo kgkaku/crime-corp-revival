@@ -62,7 +62,33 @@ class OfflineBootstrapHTTPTests(unittest.TestCase):
         self.assertEqual(payload["wallets"], [])
         self.assertEqual(payload["config"], [])
         self.assertEqual(payload["missions"], [])
+        self.assertIsNone(payload["session_checkpoint"])
         self.assertIn("snapshot_at", payload)
+
+
+    def test_bootstrap_includes_saved_mission_and_session_state(self) -> None:
+        base = f"{self.base_url}/api/v1/profiles/{self.player_id}"
+        status, checkpoint = request_json(
+            f"{base}/session-checkpoint",
+            method="PUT",
+            payload={"expected_version": 0, "checkpoint": {"scene": "district-02"}},
+        )
+        self.assertEqual(status, 201)
+        status, mission = request_json(
+            f"{base}/missions/district-02",
+            method="PUT",
+            payload={
+                "expected_version": 0,
+                "status": "active",
+                "state": {"objectives": {"reach_exit": False}},
+            },
+        )
+        self.assertEqual(status, 201)
+
+        status, payload = request_json(f"{base}/bootstrap")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["session_checkpoint"], checkpoint)
+        self.assertEqual(payload["missions"], [mission])
 
     def test_bootstrap_returns_not_found_for_unknown_player(self) -> None:
         status, payload = request_json(
