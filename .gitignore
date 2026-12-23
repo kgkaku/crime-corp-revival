@@ -1,0 +1,21 @@
+# Preservation rule: never commit proprietary game packages or assets
+*.apk
+*.xapk
+*.obb
+*.so
+global-metadata.dat
+
+# Local SQLite database runtime files
+*.db
+*.db-wal
+*.db-shm
+backend/data/
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor artifacts
+.DS_Store
