@@ -29,7 +29,7 @@ Preservation research and an **offline-capable, independent local game service a
 - [Technical Inventory](docs/technical-inventory.md)
 - [Development Roadmap](docs/development-roadmap.md)
 - [Research Findings](research/findings.md)
-- [Gameplay Reference](research/gameplay-reference.md) — public-source feature groups and verification requirements; not an implementation spec.
+- [Gameplay Reference](research/gameplay-reference.md) — public-source feature groups and verification requirements; not an implementation spec.\n- [Offline Revival Blueprint](docs/offline-revival-blueprint.md) — adapts the reported Power Rangers: Legacy Wars community revival architecture to Crime Corp, with explicit integration limits and offline acceptance tests.
 - [Unity Analysis](docs/unity-analysis) *(existing M1 doc; missing `.md` extension)*
 - [Offline Feasibility](docs/offline-feasibility.md.) *(existing M1 doc; trailing dot in filename)*
 
