@@ -1,0 +1,56 @@
+Crime Corp Offline Feasibility
+
+1. Objective
+
+Investigate whether the original Crime Corp 0.9.1 client can operate using local services without its original online infrastructure.
+
+2. Current Verdict
+
+Offline compatibility is unverified.
+
+The original client has no confirmed public local-server configuration or offline mode.
+
+3. Known Dependencies
+
+The manifest references:
+
+- Internet connectivity
+- Firebase services
+- Remote Config
+- Analytics
+- Advertising SDKs
+
+These references do not prove that every service is required for gameplay.
+
+4. Potential Backend-Dependent Systems
+
+- Authentication
+- Player profiles
+- Inventory and progression
+- Game economy
+- Multiplayer features
+- Remote content delivery
+- Live events
+
+Actual Crime Corp dependencies remain unknown.
+
+5. Possible Integration Routes
+
+1. Official offline build from Shori Games.
+2. Official local-server interface.
+3. Developer-provided configuration or SDK.
+4. Independent recreation if original-client integration is unavailable.
+
+6. Current Restrictions
+
+- No APK patching.
+- No authentication bypass.
+- No traffic interception.
+- No fabricated backend endpoints.
+- No unauthorized proprietary code reconstruction.
+
+7. Conclusion
+
+Do not begin local backend implementation until an authorized integration route has been established.
+
+Preserve the original package as a separate archival reference.
