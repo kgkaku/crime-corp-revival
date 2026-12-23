@@ -1,0 +1,60 @@
+Crime Corp Unity Analysis
+
+1. Engine Information
+
+- Engine: Unity
+- Version: 2020.3.20f1
+- Release family: Unity 2020 LTS
+- Platform: Android
+- Architecture: ARM64
+
+2. Scripting Backend
+
+Crime Corp uses IL2CPP.
+
+Known components:
+
+- libil2cpp.so
+- global-metadata.dat
+- libunity.so
+
+IL2CPP converts managed game code into native code during the build process.
+
+3. Android Runtime
+
+- Entry activity: UnityPlayerActivity
+- Android package: com.shorigames.crimecorp
+- Native runtime architecture: ARM64
+
+4. Package Structure
+
+The original XAPK contains:
+
+- Main application APK
+- Base assets APK
+- ARM64 configuration APK
+
+The large asset package contains Unity game data.
+
+5. Compatibility Considerations
+
+Unity 2020.3.20f1 is the reference engine version for technical research.
+
+An independent Unity project should use a compatible toolchain where practical.
+
+The original client cannot be assumed to support a local backend or offline mode.
+
+6. Unknowns
+
+- Original Unity project configuration
+- Original C# source code
+- Backend interface
+- Remote asset dependencies
+- Exact gameplay service architecture
+
+7. Development Restrictions
+
+- Do not patch the original APK.
+- Do not bypass runtime protections.
+- Do not assume undocumented backend interfaces.
+- Use independently created source code for new implementations.
