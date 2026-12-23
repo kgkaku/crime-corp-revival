@@ -46,10 +46,18 @@ namespace CrimeCorp.Gameplay
 
     public sealed class SupplyPickup : MonoBehaviour
     {
+        private Vector3 startPosition;
+
+        private void Start()
+        {
+            startPosition = transform.position;
+        }
+
         private void Update()
         {
             transform.Rotate(0f, 55f * Time.deltaTime, 0f, Space.World);
-            transform.position += Vector3.up * Mathf.Sin(Time.time * 2f) * 0.002f;
+            transform.position = startPosition
+                + Vector3.up * (0.15f + Mathf.Sin(Time.time * 2f) * 0.08f);
         }
 
         private void OnTriggerEnter(Collider other)
