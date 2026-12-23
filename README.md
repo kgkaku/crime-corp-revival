@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.3.0` — Standard-library Python HTTP client and end-to-end persistence integration tests in progress. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.4.0` — Local SQLite integrity checks, consistent backups, and validated restore helpers in progress. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -149,8 +149,16 @@ curl -i 'http://127.0.0.1:8000/api/v1/profiles/<ID>/economy/ledger?currency_code
 
 Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
 
+## Database Maintenance (M2.4.0)
+
+- [Database Maintenance Guide](docs/database-maintenance.md) — integrity checks, consistent backups, and validated restore.
+- `backend/maintenance.py` — standard-library SQLite maintenance helpers.
+- `backend/tests/test_maintenance.py` — backup, restore, corruption rejection, and data-preservation tests.
+
+Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
+
 ## Next Steps
 
-1. Run the complete test suite in a Python 3.12 environment and fix any failures.
+1. Verify M2.4.0 with the Python 3.12 GitHub Actions workflow.
 2. Add a versioned schema migration runner beyond baseline `2.0.0`.
 3. Add an optional C#/Unity client wrapper once an independent or authorized client target is established.
