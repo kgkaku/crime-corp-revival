@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.7.0` — Unity EditMode tests and Android loopback validation guidance for the independent local API. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.8.0` — Complete Unity client coverage for the independent API v1, with bounded pagination and raw JSON support for flexible payloads. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -183,6 +183,12 @@ This is an independent client integration, not a modification of the original AP
 - `unity/CrimeCorp.Client/Tests/Editor/` — Editor-only NUnit tests for URL validation, request serialization, and result handling.
 
 The Unity tests require the Unity Test Framework in the Editor. GitHub Actions currently validates the Python backend only; it does not claim to run Unity Editor or Android tests.
+
+## Complete Unity API Coverage (M2.8.0)
+
+- [Unity API Coverage Guide](docs/unity-api-coverage.md) — newly supported endpoints, raw JSON payload requirements, and pagination bounds.
+- The Unity client now exposes profile CRUD, progression events, item definitions, inventory writes, game configuration, and economy ledger operations in addition to the original methods.
+- Flexible JSON fields are accepted as caller-supplied JSON object strings because Unity `JsonUtility` does not serialize arbitrary JSON values.
 
 ## Next Steps
 
