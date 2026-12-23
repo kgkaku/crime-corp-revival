@@ -199,8 +199,15 @@ The Unity tests require the Unity Test Framework in the Editor. GitHub Actions c
 
 Unity `JsonUtility` does not support arbitrary JSON values or dictionaries. Flexible fields remain accessible through the raw response body and require a dedicated parser when needed.
 
+## Android Local Runtime (M3.0.0)
+
+- [Termux Runtime Guide](android/termux/README.md) — run, stop, inspect, and restart the local backend on an Android phone.
+- `android/termux/crime-corp-server.sh` — loopback-only launcher with a private SQLite data directory and local health check.
+
+This runs the independent backend on the phone. It does not connect or redirect the original Crime Corp APK. A supported client integration remains necessary.
+
 ## Next Steps
 
-1. Observe the original v0.9.1 startup and gameplay flow.
-2. Verify the public-source feature groups in [Gameplay Reference](research/gameplay-reference.md).
-3. Record confirmed local persistence and network-dependent behavior before designing the next system.
+1. Validate the Termux runtime on the target Android phone.
+2. Establish a supported integration route for an independent or authorized client.
+3. Verify Crime Corp v0.9.1 behavior and data requirements before adding game-specific services.

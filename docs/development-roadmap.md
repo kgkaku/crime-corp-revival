@@ -21,7 +21,8 @@
 - [x] Record the Power Rangers: Legacy Wars community revival as an architectural reference.
 - [x] Define local-first startup, local persistence, local asset/configuration requirements, and airplane-mode acceptance tests.
 - [ ] Determine whether Crime Corp has a supported local integration/configuration route.
-- [ ] Establish the Android local-service lifecycle for an independent or authorized client.
+- [x] Add a loopback-only Termux launcher for the independent local backend.
+- [ ] Validate the Android local-service lifecycle on the target phone.
 - [ ] Map required local configuration and asset dependencies from verified evidence.
 
 ## Phase 4: Crime Corp behavior verification
@@ -50,4 +51,4 @@
 
 ## Current milestone
 
-**Offline revival architecture baseline.** The local backend foundation exists. The next proof is an independent/authorized local runtime and offline boot path, while the original client's integration feasibility remains unverified.
+**M3.0.0: Android local backend launcher.** A Termux-based, loopback-only runtime wrapper is prepared. Phone-side execution and the original client's integration remain unverified.
