@@ -104,7 +104,7 @@ class SessionCheckpointHTTPTests(unittest.TestCase):
             payload={"expected_version": 1, "checkpoint": ["not", "an", "object"]},
         )
         self.assertEqual(status, 400)
-        self.assertEqual(invalid["error"]["code"], "validation_error")
+        self.assertEqual(invalid["error"]["code"], "invalid_request")
 
     def test_checkpoint_survives_server_restart(self) -> None:
         state = {"scene": "warehouse", "elapsed_seconds": 91}
