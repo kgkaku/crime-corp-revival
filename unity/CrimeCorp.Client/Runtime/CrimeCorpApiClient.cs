@@ -42,19 +42,20 @@ namespace CrimeCorp.Client
                 null, completed);
         }
 
-        public void DownloadContentAsset(string packId, string assetPath,
+        public void DownloadContentAsset(string packId, string version, string assetPath,
             Action<ContentAssetResult> completed)
         {
             if (completed == null)
                 throw new ArgumentNullException("completed");
             string safePath = EscapeAssetPath(assetPath);
-            StartCoroutine(DownloadContentAssetRoutine(packId, safePath, completed));
+            StartCoroutine(DownloadContentAssetRoutine(packId, version, safePath, completed));
         }
 
-        private IEnumerator DownloadContentAssetRoutine(string packId, string assetPath,
+        private IEnumerator DownloadContentAssetRoutine(string packId, string version, string assetPath,
             Action<ContentAssetResult> completed)
         {
-            string path = "/api/v1/content/packs/" + Escape(packId) + "/assets/" + assetPath;
+            string path = "/api/v1/content/packs/" + Escape(packId) + "/versions/"
+                + Escape(version) + "/assets/" + assetPath;
             using (var request = UnityWebRequest.Get(baseUrl + path))
             {
                 request.downloadHandler = new DownloadHandlerBuffer();
