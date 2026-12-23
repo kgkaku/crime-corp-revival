@@ -22,6 +22,7 @@ from .modules import (
     SQLiteProfileService,
     SQLiteProgressionService,
     SQLiteSessionCheckpointService,
+    SQLiteMissionStateService,
 )
 
 MAX_REQUEST_BODY_BYTES = 65_536
@@ -49,6 +50,7 @@ class BackendHTTPServer(ThreadingHTTPServer):
         self.inventory_service = inventory_service or SQLiteInventoryService(database)
         self.economy_service = economy_service or SQLiteEconomyService(database)
         self.session_checkpoint_service = SQLiteSessionCheckpointService(database)
+        self.mission_state_service = SQLiteMissionStateService(database)
         self.started_monotonic = time.monotonic()
         super().__init__(server_address, BackendRequestHandler)
 
@@ -276,6 +278,41 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                 player_id,
                 expected_version=body["expected_version"],
                 checkpoint=body["checkpoint"],
+            )
+            status = HTTPStatus.CREATED if saved.version == 1 else HTTPStatus.OK
+            self._send_json(status, saved.to_dict())
+            return
+        self._reject_method(("GET", "PUT"))
+
+    # ------------------------------------------------------------------
+    # Mission State
+    # ------------------------------------------------------------------
+    def _handle_missions_collection(self, player_id: str) -> None:
+        if self.command != "GET":
+            self._reject_method(("GET",))
+            return
+        missions = self.server.mission_state_service.list_missions(player_id)
+        self._send_json(HTTPStatus.OK, {"missions": [item.to_dict() for item in missions]})
+
+    def _handle_mission_item(self, player_id: str, mission_id: str) -> None:
+        if self.command == "GET":
+            mission = self.server.mission_state_service.get_mission(player_id, mission_id)
+            if mission is None:
+                raise NotFoundError(f"Mission state '{mission_id}' was not found.")
+            self._send_json(HTTPStatus.OK, mission.to_dict())
+            return
+        if self.command == "PUT":
+            body = self._read_json_object()
+            self._validate_allowed_keys(body, {"expected_version", "status", "state"})
+            for field in ("expected_version", "status", "state"):
+                if field not in body:
+                    raise ValidationError(f"Field '{field}' is required.")
+            saved = self.server.mission_state_service.save_mission(
+                player_id,
+                mission_id,
+                expected_version=body["expected_version"],
+                status=body["status"],
+                state=body["state"],
             )
             status = HTTPStatus.CREATED if saved.version == 1 else HTTPStatus.OK
             self._send_json(status, saved.to_dict())
@@ -597,7 +634,14 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                         self._handle_session_checkpoint(player_id)
                         return
                     sub = segments[4]
-                    if sub == "progression":
+                    if sub == "missions":
+                        if len(segments) == 5:
+                            self._handle_missions_collection(player_id)
+                            return
+                        if len(segments) == 6:
+                            self._handle_mission_item(player_id, unquote(segments[5]))
+                            return
+                    elif sub == "progression":
                         if len(segments) == 5:
                             self._handle_progression(player_id)
                             return
