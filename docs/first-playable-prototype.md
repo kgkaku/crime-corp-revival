@@ -22,7 +22,7 @@ Target editor: Unity 2020.3.20f1 or a compatible Unity 2020.3 LTS release.
 4. Add the `PrototypeBootstrap` component from `CrimeCorp.Gameplay`.
 5. Save the scene and press Play.
 
-The bootstrap creates the district, player, camera, mission objects, and HUD at runtime. No external models, textures, audio, or packages are required.
+The bootstrap creates the district, player, camera, mission objects, and HUD at runtime. No external models, textures, audio, or packages are required. The gameplay EditMode tests cover mission collection, delivery unlock, and completion state.
 
 ## Controls
 
@@ -32,6 +32,10 @@ The bootstrap creates the district, player, camera, mission objects, and HUD at 
 - **Editor camera:** hold the right mouse button and move the mouse.
 
 Collect all three green supply cases, then return to the gold depot to complete the mission.
+
+## Tests
+
+Open **Window → General → Test Runner**, choose **EditMode**, and run `CrimeCorp.Gameplay.Tests`. These tests require Unity Editor and the Unity Test Framework. They have not been executed by GitHub Actions.
 
 ## Current limitations
 
