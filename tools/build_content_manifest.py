@@ -7,16 +7,29 @@ import argparse
 import hashlib
 import json
 import mimetypes
+import re
 from pathlib import Path, PurePosixPath
 
 MAX_ASSET_BYTES = 32 * 1024 * 1024
 MAX_ASSETS = 2048
+PACK_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+VERSION_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
 
 
 def build_manifest(pack_dir: Path, pack_id: str, version: str, title: str) -> dict:
+    if not PACK_ID_PATTERN.fullmatch(pack_id):
+        raise ValueError("Invalid pack id.")
+    if not VERSION_PATTERN.fullmatch(version):
+        raise ValueError("Invalid pack version.")
+    if not title.strip() or len(title) > 128 or any(ord(char) < 32 for char in title):
+        raise ValueError("Invalid pack title.")
     root = pack_dir.resolve()
     if not root.is_dir():
         raise ValueError(f"Pack directory does not exist: {root}")
+
+    manifest_path = root / "manifest.json"
+    if manifest_path.is_symlink():
+        raise ValueError("manifest.json must not be a symlink.")
 
     assets = []
     for path in sorted(root.rglob("*")):
