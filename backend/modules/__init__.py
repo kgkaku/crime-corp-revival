@@ -5,6 +5,7 @@ from .game_config import ConfigEntry, GameConfigService, SQLiteGameConfigService
 from .inventory import InventoryItem, InventoryService, ItemDefinition, SQLiteInventoryService
 from .profiles import PlayerProfile, ProfileService, SQLiteProfileService
 from .progression import ProgressionEvent, ProgressionService, ProgressionState, SQLiteProgressionService
+from .session_checkpoints import SessionCheckpoint, SessionCheckpointService, SQLiteSessionCheckpointService
 
 DOMAIN_MODULES = (
     "profiles",
@@ -33,5 +34,8 @@ __all__ = [
     "SQLiteInventoryService",
     "SQLiteProfileService",
     "SQLiteProgressionService",
+    "SessionCheckpoint",
+    "SessionCheckpointService",
+    "SQLiteSessionCheckpointService",
     "WalletBalance",
 ]
