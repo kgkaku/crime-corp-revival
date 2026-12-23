@@ -15,6 +15,7 @@ from http import HTTPStatus
 
 PACK_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 SHA256_PATTERN = re.compile(r"^[a-f0-9]{64}$")
+VERSION_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
 MAX_MANIFEST_BYTES = 256 * 1024
 MAX_ASSET_BYTES = 32 * 1024 * 1024
 
@@ -66,7 +67,7 @@ class ContentPackStore:
         if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
             raise ValidationError("Asset path must not contain traversal segments.")
         normalized = path.as_posix()
-        if normalized != asset_path or len(normalized) > 512:
+        if normalized != asset_path or len(normalized) > 512 or any(ord(c) < 32 or ord(c) == 127 for c in normalized):
             raise ValidationError("Asset path must be a normalized relative POSIX path.")
         return normalized
 
@@ -115,10 +116,11 @@ class ContentPackStore:
             raise BackendError("Content manifest pack_id does not match its directory.",
                                 code="invalid_content_manifest", status=HTTPStatus.SERVICE_UNAVAILABLE)
         version, title, assets_raw = manifest["version"], manifest["title"], manifest["assets"]
-        if not isinstance(version, str) or not version or len(version) > 64:
+        if not isinstance(version, str) or not VERSION_PATTERN.fullmatch(version):
             raise BackendError("Content manifest version is invalid.", code="invalid_content_manifest",
                                 status=HTTPStatus.SERVICE_UNAVAILABLE)
-        if not isinstance(title, str) or not title.strip() or len(title) > 128:
+        if (not isinstance(title, str) or not title.strip() or len(title) > 128
+                or any(ord(c) < 32 or ord(c) == 127 for c in title)):
             raise BackendError("Content manifest title is invalid.", code="invalid_content_manifest",
                                 status=HTTPStatus.SERVICE_UNAVAILABLE)
         if not isinstance(assets_raw, list) or len(assets_raw) > 2048:
