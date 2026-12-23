@@ -59,6 +59,20 @@ MIGRATIONS: tuple[Migration, ...] = (
             ")"
         ),
     ),
+    Migration(
+        version="2.4.0",
+        name="add_immutable_content_packs",
+        sql=(
+            "CREATE TABLE IF NOT EXISTS content_packs ("
+            "pack_id TEXT NOT NULL, "
+            "version TEXT NOT NULL, "
+            "manifest_json TEXT NOT NULL CHECK (json_valid(manifest_json)), "
+            "sha256 TEXT NOT NULL CHECK (length(sha256) = 64), "
+            "created_at TEXT NOT NULL, "
+            "PRIMARY KEY (pack_id, version)"
+            ")"
+        ),
+    ),
 )
 
  
