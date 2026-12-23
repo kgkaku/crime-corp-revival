@@ -77,7 +77,7 @@ class OfflineContentPackHTTPTests(unittest.TestCase):
         self.assertEqual(headers["ETag"], '"' + manifest["manifest_hash"] + '"')
 
     def test_asset_is_served_with_hash_and_immutable_cache_headers(self) -> None:
-        url = f"{self.base_url}/packs/starter-city/assets/data/world.json"
+        url = f"{self.base_url}/packs/starter-city/versions/1.0.0/assets/data/world.json"
         status, headers, body = request(url)
         expected_hash = hashlib.sha256(self.asset_bytes).hexdigest()
         self.assertEqual(status, 200)
@@ -92,7 +92,7 @@ class OfflineContentPackHTTPTests(unittest.TestCase):
 
     def test_unlisted_asset_and_tampered_asset_are_rejected(self) -> None:
         status, _, body = request(
-            f"{self.base_url}/packs/starter-city/assets/private.json"
+            f"{self.base_url}/packs/starter-city/versions/1.0.0/assets/private.json"
         )
         self.assertEqual(status, 404)
         self.assertEqual(json.loads(body)["error"]["code"], "not_found")
@@ -100,10 +100,17 @@ class OfflineContentPackHTTPTests(unittest.TestCase):
         asset_path = self.root / "starter-city" / "data" / "world.json"
         asset_path.write_bytes(b"tampered")
         status, _, body = request(
-            f"{self.base_url}/packs/starter-city/assets/data/world.json"
+            f"{self.base_url}/packs/starter-city/versions/1.0.0/assets/data/world.json"
         )
         self.assertEqual(status, 503)
         self.assertEqual(json.loads(body)["error"]["code"], "content_integrity_error")
+
+    def test_wrong_pack_version_is_not_found(self) -> None:
+        status, _, body = request(
+            f"{self.base_url}/packs/starter-city/versions/0.9.0/assets/data/world.json"
+        )
+        self.assertEqual(status, 404)
+        self.assertEqual(json.loads(body)["error"]["code"], "not_found")
 
     def test_missing_pack_is_not_found(self) -> None:
         status, _, body = request(f"{self.base_url}/packs/missing/manifest")
