@@ -245,6 +245,7 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
         inventory = self.server.inventory_service.list_inventory(player_id)
         wallets = self.server.economy_service.list_wallets(player_id)
         config_entries = self.server.config_service.list_entries()
+        missions = self.server.mission_state_service.list_missions(player_id)
 
         self._send_json(
             HTTPStatus.OK,
@@ -254,6 +255,7 @@ class BackendRequestHandler(BaseHTTPRequestHandler):
                 "inventory": [item.to_dict() for item in inventory],
                 "wallets": [wallet.to_dict() for wallet in wallets],
                 "config": [entry.to_dict() for entry in config_entries],
+                "missions": [mission.to_dict() for mission in missions],
                 "snapshot_at": utc_now_iso(),
             },
         )
