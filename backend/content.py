@@ -175,9 +175,11 @@ class ContentPackStore:
         payload["manifest_hash"] = pack.manifest_hash
         return payload, pack.manifest_hash
 
-    def read_asset(self, pack_id: str, asset_path: str) -> tuple[bytes, ContentAsset]:
+    def read_asset(self, pack_id: str, version: str, asset_path: str) -> tuple[bytes, ContentAsset]:
         clean_path = self._validate_asset_path(asset_path)
         pack = self._load_pack(pack_id)
+        if version != pack.version:
+            raise NotFoundError(f"Content pack '{pack_id}' version '{version}' was not found.")
         asset = next((item for item in pack.assets if item.path == clean_path), None)
         if asset is None:
             raise NotFoundError(f"Asset '{clean_path}' is not listed in content pack '{pack_id}'.")
