@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.4.0` — Local SQLite integrity checks, consistent backups, and validated restore helpers in progress. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.5.0` — Versioned, checksummed SQLite schema migrations, alongside local integrity checks, consistent backups, and validated restore helpers. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -40,7 +40,8 @@ Preservation research and an **offline-capable, independent local game service a
 backend/
 ├── __init__.py             # Service, API, and schema version constants
 ├── config.py               # CCR_* environment variable configuration
-├── db.py                   # SQLite adapter (FKs, WAL, busy_timeout, BEGIN IMMEDIATE)
+├── db.py                   # SQLite adapter and migration bootstrapper
+├── migrations.py           # Ordered, checksummed schema migrations
 ├── errors.py               # Shared domain errors mapped to HTTP status codes
 ├── schema.sql              # Normalized SQLite schema (unchanged baseline 2.0.0)
 ├── server.py               # ThreadingHTTPServer (/health + all /api/v1/ domains)
@@ -157,8 +158,17 @@ Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
 
 Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
 
+## Schema Migrations (M2.5.0)
+
+- [Schema Migration Guide](docs/schema-migrations.md) — startup upgrades, checksum validation, and how to add future migrations.
+- `backend/migrations.py` — ordered migration registry with SHA-256 checksums.
+- `backend/tests/test_migrations.py` — fresh install, legacy upgrade, idempotency, future-version rejection, and checksum tests.
+
+The original `2.0.0` schema remains the baseline. New databases are created from it once, then upgraded through transactional migrations. Existing databases are upgraded without rerunning the baseline schema.
+
+Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
+
 ## Next Steps
 
-1. Verify M2.4.0 with the Python 3.12 GitHub Actions workflow.
-2. Add a versioned schema migration runner beyond baseline `2.0.0`.
-3. Add an optional C#/Unity client wrapper once an independent or authorized client target is established.
+1. Add a C#/Unity client wrapper only after an independent or authorized client target is established.
+2. Expand the migration suite as future schema changes are introduced.
