@@ -36,6 +36,119 @@ namespace CrimeCorp.Client
             Send("GET", "/health", null, completed);
         }
 
+        public void ListProfiles(Action<ApiResult> completed)
+        {
+            Send("GET", "/api/v1/profiles", null, completed);
+        }
+
+        public void CreateProfileJson(string jsonObject, Action<ApiResult> completed)
+        {
+            SendJsonObject("POST", "/api/v1/profiles", jsonObject, completed);
+        }
+
+        public void PatchProfileJson(string playerId, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            SendJsonObject("PATCH", ProfilePath(playerId), jsonObject, completed);
+        }
+
+        public void DeleteProfile(string playerId, Action<ApiResult> completed)
+        {
+            Send("DELETE", ProfilePath(playerId), null, completed);
+        }
+
+        public void ListProgressionEvents(string playerId, int limit,
+            Action<ApiResult> completed)
+        {
+            ValidateLimit(limit);
+            Send("GET", ProfilePath(playerId) + "/progression/events?limit=" + limit,
+                null, completed);
+        }
+
+        public void RecordProgressionEventJson(string playerId, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            SendJsonObject("POST", ProfilePath(playerId) + "/progression/events",
+                jsonObject, completed);
+        }
+
+        public void ListItemDefinitions(Action<ApiResult> completed)
+        {
+            Send("GET", "/api/v1/items", null, completed);
+        }
+
+        public void GetItemDefinition(string itemId, Action<ApiResult> completed)
+        {
+            Send("GET", "/api/v1/items/" + Escape(itemId), null, completed);
+        }
+
+        public void PutItemDefinitionJson(string itemId, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            SendJsonObject("PUT", "/api/v1/items/" + Escape(itemId), jsonObject, completed);
+        }
+
+        public void AdjustInventoryJson(string playerId, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            SendJsonObject("POST", ProfilePath(playerId) + "/inventory/adjust",
+                jsonObject, completed);
+        }
+
+        public void SetInventoryItemJson(string playerId, string itemId, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            SendJsonObject("PUT", ProfilePath(playerId) + "/inventory/" + Escape(itemId),
+                jsonObject, completed);
+        }
+
+        public void ListConfig(string namespaceName, Action<ApiResult> completed)
+        {
+            string path = "/api/v1/config";
+            if (!String.IsNullOrEmpty(namespaceName))
+                path += "?namespace=" + Escape(namespaceName);
+            Send("GET", path, null, completed);
+        }
+
+        public void GetConfig(string configKey, Action<ApiResult> completed)
+        {
+            Send("GET", "/api/v1/config/" + Escape(configKey), null, completed);
+        }
+
+        public void PutConfigJson(string configKey, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            SendJsonObject("PUT", "/api/v1/config/" + Escape(configKey), jsonObject, completed);
+        }
+
+        public void ListLedger(string playerId, string currencyCode, int limit,
+            Action<ApiResult> completed)
+        {
+            ValidateLimit(limit);
+            string path = ProfilePath(playerId) + "/economy/ledger?limit=" + limit;
+            if (!String.IsNullOrEmpty(currencyCode))
+                path += "&currency_code=" + Escape(currencyCode);
+            Send("GET", path, null, completed);
+        }
+
+        private void SendJsonObject(string method, string path, string jsonObject,
+            Action<ApiResult> completed)
+        {
+            if (String.IsNullOrWhiteSpace(jsonObject)
+                || !jsonObject.TrimStart().StartsWith("{", StringComparison.Ordinal)
+                || !jsonObject.TrimEnd().EndsWith("}", StringComparison.Ordinal))
+            {
+                throw new ArgumentException("Request body must be a JSON object.", "jsonObject");
+            }
+            Send(method, path, jsonObject, completed);
+        }
+
+        private static void ValidateLimit(int limit)
+        {
+            if (limit < 1 || limit > 200)
+                throw new ArgumentOutOfRangeException("limit", "Limit must be between 1 and 200.");
+        }
+
         public void CreateProfile(CreateProfileRequest payload, Action<ApiResult> completed)
         {
             Send("POST", "/api/v1/profiles", JsonUtility.ToJson(payload), completed);
