@@ -155,7 +155,115 @@ namespace CrimeCorp.Client
                 yield break;
             }
 
+            try
+            {
+                string activeVersionPath = Path.Combine(
+                    Application.persistentDataPath, "crime-corp-content", packId, "active-version.txt");
+                WriteAtomically(activeVersionPath, Encoding.UTF8.GetBytes(manifest.version));
+            }
+            catch (Exception exception)
+            {
+                completed(ContentPackLoadResult.Failure(
+                    "Cannot update active content version: " + exception.Message));
+                yield break;
+            }
+
             completed(ContentPackLoadResult.Success(manifest, packDirectory));
+        }
+
+        /// <summary>Loads the last completely synchronized version without network access.</summary>
+        public void LoadLatestCachedPack(string packId, Action<ContentPackLoadResult> completed)
+        {
+            ValidatePackId(packId);
+            if (completed == null)
+                throw new ArgumentNullException("completed");
+            StartCoroutine(LoadLatestCachedPackRoutine(packId, completed));
+        }
+
+        /// <summary>
+        /// Startup policy: validate and use the active cache first; if unavailable, sync from
+        /// the loopback backend. A failed sync never marks a partial pack as active.
+        /// </summary>
+        public void LoadOfflineFirst(string packId, Action<ContentPackLoadResult> completed)
+        {
+            ValidatePackId(packId);
+            if (completed == null)
+                throw new ArgumentNullException("completed");
+            StartCoroutine(LoadOfflineFirstRoutine(packId, completed));
+        }
+
+        private System.Collections.IEnumerator LoadLatestCachedPackRoutine(
+            string packId, Action<ContentPackLoadResult> completed)
+        {
+            string activeVersionPath = Path.Combine(
+                Application.persistentDataPath, "crime-corp-content", packId, "active-version.txt");
+            if (!File.Exists(activeVersionPath))
+            {
+                completed(ContentPackLoadResult.Failure("No active cached content version is recorded."));
+                yield break;
+            }
+
+            string version;
+            try
+            {
+                version = File.ReadAllText(activeVersionPath, Encoding.UTF8).Trim();
+                ValidateVersion(version);
+            }
+            catch (Exception exception)
+            {
+                completed(ContentPackLoadResult.Failure("Active content version is invalid: " + exception.Message));
+                yield break;
+            }
+
+            yield return LoadCachedPackRoutine(packId, version, completed);
+        }
+
+        private System.Collections.IEnumerator LoadOfflineFirstRoutine(
+            string packId, Action<ContentPackLoadResult> completed)
+        {
+            ContentPackLoadResult cached = null;
+            bool cacheFinished = false;
+            StartCoroutine(LoadLatestCachedPackRoutine(packId, result =>
+            {
+                cached = result;
+                cacheFinished = true;
+            }));
+            while (!cacheFinished)
+                yield return null;
+
+            if (cached != null && cached.IsSuccess)
+            {
+                completed(cached);
+                yield break;
+            }
+
+            if (apiClient == null)
+            {
+                completed(ContentPackLoadResult.Failure(
+                    "No valid offline cache and no CrimeCorpApiClient is assigned. "
+                    + (cached == null ? "" : cached.Error)));
+                yield break;
+            }
+
+            ContentPackLoadResult synchronized = null;
+            bool syncFinished = false;
+            StartCoroutine(SyncPackRoutine(packId, result =>
+            {
+                synchronized = result;
+                syncFinished = true;
+            }));
+            while (!syncFinished)
+                yield return null;
+
+            if (synchronized == null || !synchronized.IsSuccess)
+            {
+                string syncError = synchronized == null ? "No sync response." : synchronized.Error;
+                completed(ContentPackLoadResult.Failure(
+                    "Offline cache unavailable; backend sync failed. " + syncError));
+                yield break;
+            }
+
+            completed(synchronized);
         }
 
         private System.Collections.IEnumerator LoadCachedPackRoutine(string packId, string version,
@@ -192,7 +300,7 @@ namespace CrimeCorp.Client
                 yield break;
             }
 
-            completed(ContentPackLoadResult.Success(manifest, packDirectory));
+            completed(ContentPackLoadResult.Success(manifest, packDirectory, true));
             yield return null;
         }
 
@@ -332,24 +440,27 @@ namespace CrimeCorp.Client
         public readonly ContentPackManifestResponse Manifest;
         public readonly string CacheDirectory;
         public readonly string Error;
+        public readonly bool UsedCache;
 
         private ContentPackLoadResult(bool success, ContentPackManifestResponse manifest,
-            string cacheDirectory, string error)
+            string cacheDirectory, string error, bool usedCache)
         {
             IsSuccess = success;
             Manifest = manifest;
             CacheDirectory = cacheDirectory;
             Error = error;
+            UsedCache = usedCache;
         }
 
-        public static ContentPackLoadResult Success(ContentPackManifestResponse manifest, string directory)
+        public static ContentPackLoadResult Success(ContentPackManifestResponse manifest,
+            string directory, bool usedCache = false)
         {
-            return new ContentPackLoadResult(true, manifest, directory, null);
+            return new ContentPackLoadResult(true, manifest, directory, null, usedCache);
         }
 
         public static ContentPackLoadResult Failure(string error)
         {
-            return new ContentPackLoadResult(false, null, null, error);
+            return new ContentPackLoadResult(false, null, null, error, false);
         }
     }
 }
