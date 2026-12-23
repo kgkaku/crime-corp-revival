@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.6.0` — Source-only Unity C# client for the independent local API, alongside versioned SQLite migrations and database maintenance. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.7.0` — Unity EditMode tests and Android loopback validation guidance for the independent local API. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -176,7 +176,15 @@ Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
 
 This is an independent client integration, not a modification of the original APK. GitHub Actions validates the Python backend only; a Unity Editor compile and Android runtime smoke test remain manual validation steps.
 
+## Unity Client Tests (M2.7.0)
+
+- [Unity Client Testing Guide](docs/unity-client-testing.md) — EditMode test setup and Android loopback validation.
+- `unity/CrimeCorp.Client/CrimeCorp.Client.asmdef` — runtime assembly definition.
+- `unity/CrimeCorp.Client/Tests/Editor/` — Editor-only NUnit tests for URL validation, request serialization, and result handling.
+
+The Unity tests require the Unity Test Framework in the Editor. GitHub Actions currently validates the Python backend only; it does not claim to run Unity Editor or Android tests.
+
 ## Next Steps
 
-1. Validate the Unity client in Unity 2020.3.20f1 or a compatible LTS editor.
-2. Add focused Unity-side integration tests once a Unity test runner is available.
+1. Run the Unity EditMode suite in Unity 2020.3.20f1 or a compatible LTS editor.
+2. Perform an Android development-build smoke test with the backend on the same device.
