@@ -95,6 +95,38 @@ namespace CrimeCorp.Client.Tests
         }
 
         [Test]
+        public void ContentPackManifestResponse_ParsesVerifiedAssetMetadata()
+        {
+            var result = new ApiResult(true, 200,
+                "{\"pack_id\":\"starter\",\"version\":\"1.0.0\","
+                + "\"title\":\"Starter\",\"manifest_hash\":\"abc\","
+                + "\"assets\":[{\"path\":\"data/world.json\","
+                + "\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\","
+                + "\"size\":42,\"content_type\":\"application/json\"}]}",
+                null);
+            ContentPackManifestResponse parsed;
+
+            Assert.IsTrue(result.TryParse(out parsed));
+            Assert.AreEqual("starter", parsed.pack_id);
+            Assert.AreEqual("1.0.0", parsed.version);
+            Assert.AreEqual(1, parsed.assets.Length);
+            Assert.AreEqual("data/world.json", parsed.assets[0].path);
+            Assert.AreEqual(42L, parsed.assets[0].size);
+        }
+
+        [Test]
+        public void ContentAssetResult_PreservesBinaryPayloadAndDigest()
+        {
+            byte[] bytes = { 1, 2, 3, 4 };
+            var result = new ContentAssetResult(true, 200, bytes, "digest", null);
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.AreEqual(200, result.StatusCode);
+            CollectionAssert.AreEqual(bytes, result.Data);
+            Assert.AreEqual("digest", result.Sha256);
+        }
+
+        [Test]
         public void ApiResult_PreservesHttpAndTransportDetails()
         {
             var result = new ApiResult(false, 409, "{\"error\":{}}", "conflict");
