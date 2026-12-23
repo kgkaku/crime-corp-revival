@@ -2,7 +2,7 @@
 
 Preservation research and an **offline-capable, independent local game service architecture** targeting compatibility with the goals of Crime Corp Revival (reference game: *Crime Corp* v0.9.1, Unity 2020.3.20f1, IL2CPP, ARM64).
 
-> **Current Milestone:** `M2.5.0` — Versioned, checksummed SQLite schema migrations, alongside local integrity checks, consistent backups, and validated restore helpers. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
+> **Current Milestone:** `M2.6.0` — Source-only Unity C# client for the independent local API, alongside versioned SQLite migrations and database maintenance. Core backend services from `M2.2.0` remain available covering **Player Profiles**, **Game Configuration**, **Progression**, **Inventory**, and **Virtual Economy** (SQLite `BEGIN IMMEDIATE` transactions, optimistic concurrency, idempotent ledger, consistent JSON error responses, and automated tests).
 
 ---
 
@@ -168,7 +168,15 @@ The original `2.0.0` schema remains the baseline. New databases are created from
 
 Run the full suite with `python3 -m unittest discover -s backend/tests -v`.
 
+## Unity C# Client (M2.6.0)
+
+- [Unity Client Guide](docs/unity-client.md) — import, coroutine usage, local-only networking, and manual Unity validation.
+- `unity/CrimeCorp.Client/Runtime/CrimeCorpApiClient.cs` — loopback-only UnityWebRequest transport and API calls.
+- `unity/CrimeCorp.Client/Runtime/ApiModels.cs` — serializable request/response DTOs.
+
+This is an independent client integration, not a modification of the original APK. GitHub Actions validates the Python backend only; a Unity Editor compile and Android runtime smoke test remain manual validation steps.
+
 ## Next Steps
 
-1. Add a C#/Unity client wrapper only after an independent or authorized client target is established.
-2. Expand the migration suite as future schema changes are introduced.
+1. Validate the Unity client in Unity 2020.3.20f1 or a compatible LTS editor.
+2. Add focused Unity-side integration tests once a Unity test runner is available.
