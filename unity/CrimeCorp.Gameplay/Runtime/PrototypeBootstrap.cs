@@ -89,11 +89,9 @@ namespace CrimeCorp.Gameplay
 
         private static void BuildPlayer()
         {
-            GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            player.name = "Player";
+            GameObject player = new GameObject("Player");
             player.tag = "Player";
-            player.transform.position = new Vector3(0f, 1.1f, -13f);
-            Object.Destroy(player.GetComponent<CapsuleCollider>());
+            player.transform.position = new Vector3(0f, 0f, -13f);
 
             CharacterController character = player.AddComponent<CharacterController>();
             character.height = 2f;
@@ -101,10 +99,16 @@ namespace CrimeCorp.Gameplay
             character.center = new Vector3(0f, 1f, 0f);
             character.stepOffset = 0.3f;
             character.slopeLimit = 45f;
-            player.AddComponent<ThirdPersonMobileController>();
 
-            Renderer renderer = player.GetComponent<Renderer>();
-            renderer.material = MakeMaterial(new Color(0.18f, 0.35f, 0.72f));
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            visual.name = "Player Visual";
+            visual.transform.SetParent(player.transform, false);
+            visual.transform.localPosition = new Vector3(0f, 1f, 0f);
+            Object.Destroy(visual.GetComponent<CapsuleCollider>());
+            visual.GetComponent<Renderer>().material =
+                MakeMaterial(new Color(0.18f, 0.35f, 0.72f));
+
+            player.AddComponent<ThirdPersonMobileController>();
         }
 
         private static void BuildMission()
@@ -140,7 +144,7 @@ namespace CrimeCorp.Gameplay
                 MakeMaterial(new Color(0.95f, 0.68f, 0.16f));
             Object.Destroy(depot.GetComponent<CapsuleCollider>());
             BoxCollider depotTrigger = depot.AddComponent<BoxCollider>();
-            depotTrigger.size = new Vector3(1.2f, 16f, 1.2f);
+            depotTrigger.size = new Vector3(1.2f, 20f, 1.2f);
             depotTrigger.isTrigger = true;
             depot.AddComponent<DepotTrigger>();
             mission.SetRequiredCases(casePositions.Length);
