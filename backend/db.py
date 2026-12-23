@@ -1,4 +1,4 @@
-"""SQLite database adapter and schema bootstrapper (standard library only)."""
+"""SQLite database adapter and versioned schema bootstrapper."""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
-from . import SCHEMA_VERSION
+from . import BASELINE_SCHEMA_VERSION
+from .migrations import apply_migrations
 
 SCHEMA_FILE = Path(__file__).resolve().parent / "schema.sql"
 
@@ -42,11 +43,7 @@ class Database:
 
     @contextmanager
     def connect(self, *, immediate: bool = False) -> Iterator[sqlite3.Connection]:
-        """Yield a configured SQLite connection inside a safe transaction context.
-
-        When immediate=True, begins an IMMEDIATE write transaction up front so
-        concurrent read-modify-write sequences serialize cleanly without races.
-        """
+        """Yield a configured SQLite connection inside a safe transaction context."""
         if self._is_memory:
             with self._lock:
                 if self._memory_conn is None:
@@ -76,19 +73,23 @@ class Database:
             conn.close()
 
     def initialize(self) -> None:
-        """Apply schema.sql idempotently and record the baseline schema version."""
+        """Create a new baseline database, then apply pending versioned migrations."""
         schema_sql = self.schema_file.read_text(encoding="utf-8")
         with self.connect() as conn:
-            conn.executescript(schema_sql)
-            # Re-enable foreign keys because executescript() issues an implicit COMMIT.
-            conn.execute("PRAGMA foreign_keys = ON;")
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO schema_migrations (version, applied_at)
-                VALUES (?, ?)
-                """,
-                (SCHEMA_VERSION, utc_now_iso()),
-            )
+            exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+            ).fetchone()
+            if exists is None:
+                conn.executescript(schema_sql)
+                # executescript() commits implicitly, so restore connection settings.
+                conn.execute("PRAGMA foreign_keys = ON;")
+                conn.execute(
+                    "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)",
+                    (BASELINE_SCHEMA_VERSION, utc_now_iso()),
+                )
+
+        with self.connect(immediate=True) as conn:
+            apply_migrations(conn, baseline_version=BASELINE_SCHEMA_VERSION)
 
     def check_health(self) -> str | None:
         """Verify database connectivity and return the latest applied schema version."""
