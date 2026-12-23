@@ -61,6 +61,7 @@ class OfflineBootstrapHTTPTests(unittest.TestCase):
         self.assertEqual(payload["inventory"], [])
         self.assertEqual(payload["wallets"], [])
         self.assertEqual(payload["config"], [])
+        self.assertEqual(payload["missions"], [])
         self.assertIn("snapshot_at", payload)
 
     def test_bootstrap_returns_not_found_for_unknown_player(self) -> None:
