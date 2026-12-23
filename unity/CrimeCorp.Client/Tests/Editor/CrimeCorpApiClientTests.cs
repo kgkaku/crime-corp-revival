@@ -104,5 +104,26 @@ namespace CrimeCorp.Client.Tests
             Assert.AreEqual("{\"error\":{}}", result.Body);
             Assert.AreEqual("conflict", result.TransportError);
         }
+
+        [TestCase("[]")]
+        [TestCase("\"not-an-object\"")]
+        [TestCase("")]
+        [TestCase(null)]
+        public void RawJsonMethods_RejectNonObjectBodies(string body)
+        {
+            Assert.Throws<ArgumentException>(
+                () => client.CreateProfileJson(body, result => { }));
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(201)]
+        public void PaginatedMethods_RejectOutOfRangeLimits(int limit)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => client.ListProgressionEvents("player-1", limit, result => { }));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => client.ListLedger("player-1", null, limit, result => { }));
+        }
     }
 }
